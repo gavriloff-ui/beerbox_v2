@@ -21,11 +21,42 @@ body{margin:0;background:radial-gradient(ellipse at 55% 40%,#fffdf7,#e4e0d6);fon
  aside{top:1%;font-size:11px}aside h1{font-size:18px}
 }
 @media(max-height:520px){#patterns{top:2%;max-height:70vh;overflow:auto}aside{display:none}}
+
+#buildBtn{background:#a44d21;color:white}
+body.guided :is(aside,footer,#patterns,#parts){display:none}
+#guide{position:fixed;right:18px;top:50%;transform:translateY(-50%);box-sizing:border-box;width:350px;max-height:94vh;overflow:auto;background:#fffdf7f7;border-radius:20px;padding:20px;box-shadow:0 6px 36px #34281018}
+#guide [hidden]{display:none!important}
+#guide header,#guide nav,.slideRow{display:flex;justify-content:space-between;align-items:center;gap:6px}
+#guide button{font-size:14px;padding:8px 13px;background:#eeeae0}
+#guide button.on{background:#194e40;color:white}
+#guide button:disabled{opacity:.42}
+#guide select{font:600 16px system-ui;color:#194e40;width:100%;margin:8px 0;padding:9px 5px;background:white;border:1px solid #d5d9cb;border-radius:8px}
+#guide input{accent-color:#194e40;min-width:0}
+#guide progress{width:100%;height:7px;accent-color:#194e40}
+#guide p{font-size:14px;line-height:1.45;margin:10px 0}
+#guide #joinText{padding:10px;background:#ddf2eb;color:#104e46;border-radius:10px}
+#guide #pieceList{font-weight:600;color:#a44d21}
+#guide nav{margin-top:10px}
+#travel{flex:1}
+@media(max-width:820px){
+ #guide{width:100%;right:0;top:auto;bottom:0;transform:none;max-height:48vh;padding:10px 14px;border-radius:18px 18px 0 0}
+ #guide p{font-size:13px;margin:5px 0}#guide button{font-size:12px;padding:6px 10px}
+ #guide select{font-size:14px;margin:4px 0}#guide nav{margin-top:4px}
+}
 </style>
 <aside><small>ФАНЕРА 6 ММ　 /　 2 × 12</small><h1>24 бутылки по 1 л</h1>442 × 324 × 806 мм в сборе</aside>
 <section id="parts" hidden><label>Разнос деталей <input id="spread" type="range" min="0" max="100" value="85"></label><details open><summary>Состав · 33 детали</summary><div id="catalog"></div></details></section>
 <details id="patterns" open><summary id="patternTitle">Вентиляция</summary><div id="choices"></div><button id="face">Вид спереди</button><p id="ventNote"></p></details>
-<footer><button id="explode">Взрыв-схема</button><button id=cut class=on>В разрезе</button><button id=full>Целиком</button><button id=gridBtn>Решётка</button><button id=lift>Раздвинуть</button><button id=reset>Сброс</button><p>Потяните для вращения · Колесо для масштаба</p></footer>
+<section id="guide" hidden aria-label="Пошаговая сборка">
+<header><small id="counter"></small><button id="leaveGuide">Закрыть ×</button></header>
+<progress id="doneBar"></progress>
+<select id="stageMenu" aria-label="Шаг сборки"></select>
+<div aria-live="polite"><p id="pieceList"></p><p id="workText"></p><p id="joinText"></p></div>
+<label><input id="showGlue" type="checkbox" checked> Зоны клея · бирюзовый</label>
+<div class="slideRow"><button id="replay">Повторить</button><input id="travel" type="range" min="0" max="100" value="0" aria-label="Ход установки"><button id="seat">На место</button></div>
+<nav><button id="prevStage">← Назад</button><button id="homeCam">Ракурс</button><button id="nextStage" class="on">Далее →</button></nav>
+</section>
+<footer><button id="buildBtn">Сборка по шагам</button><button id="explode">Взрыв-схема</button><button id=cut class=on>В разрезе</button><button id=full>Целиком</button><button id=gridBtn>Решётка</button><button id=lift>Раздвинуть</button><button id=reset>Сброс</button><p>Потяните для вращения · Колесо для масштаба</p></footer>
 <script src="three.min.js"></script><script>
 const T=THREE,S=new T.Scene(),C=new T.OrthographicCamera(-1,1,1,-1,1,6000),R=new T.WebGLRenderer({antialias:true,alpha:true})
 document.body.append(R.domElement);R.setPixelRatio(Math.min(devicePixelRatio,2))
@@ -217,7 +248,7 @@ for(const [key,title] of Object.entries(names)){
 }
 function exploded(on){
  assembly.visible=on;parts.hidden=!on;explode.classList.toggle('on',on);lift.hidden=on
- document.querySelector('aside').innerHTML=on?'<small>V0.4.0 · ФАНЕРА 6 ММ</small><h1>Сборка ящика</h1>Выберите группу деталей':'<small>V0.4.0 · ФАНЕРА 6 ММ</small><h1>24 бутылки по 1 л</h1>442 × 324 × 806 мм в сборе'
+ document.querySelector('aside').innerHTML=on?'<small>V0.5.0 · ФАНЕРА 6 ММ</small><h1>Сборка ящика</h1>Выберите группу деталей':'<small>V0.5.0 · ФАНЕРА 6 ММ</small><h1>24 бутылки по 1 л</h1>442 × 324 × 806 мм в сборе'
 }
 explode.onclick=()=>{
  if(assembly.visible){reset.click();return}
@@ -229,7 +260,7 @@ spread.oninput=()=>draw()
 let a=.85,b=.32,zoom=1,gap=0
 function draw(){
 const isolated=rack.visible
-crates.forEach(o=>o.visible=!isolated&&!assembly.visible)
+crates.forEach(o=>o.visible=!isolated&&!assembly.visible&&!build.visible)
 rack.children.forEach(o=>o.position.y=42+(gap&&o.userData.upper?200:0))
 let ratio=innerWidth/innerHeight,H=(isolated?Math.max(gap?830:650,620/ratio):(1100+gap)*Math.max(1,.70/ratio))/zoom
 if(assembly.visible){
@@ -237,8 +268,16 @@ if(assembly.visible){
  for(const o of assembly.children)o.position.copy(o.userData.p).addScaledVector(o.userData.v,f)
  H=Math.max(1820,(innerWidth>850?2100:1580)/ratio)/zoom
 }
-R.setSize(innerWidth,innerHeight);C.left=-H*ratio/2;C.right=-C.left;C.top=H*.53;C.bottom=-H*.47;C.updateProjectionMatrix()
-let y=assembly.visible?155:isolated?(gap?224.5:124.5):403+gap/2;C.position.set(2400*Math.sin(a)*Math.cos(b),y+2400*Math.sin(b),2400*Math.cos(a)*Math.cos(b));C.lookAt(0,y,0);crates[1].position.y=394+gap;R.render(S,C)}
+let shiftX=0,shiftY=0
+if(build.visible){
+ positionStep()
+ const phone=innerWidth<=820,side=phone?0:380,bottom=phone?guide.offsetHeight:0
+ const W=innerWidth-side,h=innerHeight-bottom
+ H=innerHeight*Math.max((stage===6||stage===7||stage===8?940:730)/W,(stage>=6?855:670)/h)/zoom
+ shiftX=side*H/innerHeight/2;shiftY=-bottom*H/innerHeight/2
+}
+R.setSize(innerWidth,innerHeight);C.left=-H*ratio/2;C.right=-C.left;C.top=H*.53;C.bottom=-H*.47;if(build.visible){C.left+=shiftX;C.right+=shiftX;C.top=H*.5+shiftY;C.bottom=-H*.5+shiftY}C.updateProjectionMatrix()
+let y=build.visible?(stage<=3?10:stage<=5?168:stage>=9&&stage<=11?150:210):assembly.visible?155:isolated?(gap?224.5:124.5):403+gap/2;C.position.set(2400*Math.sin(a)*Math.cos(b),y+2400*Math.sin(b),2400*Math.cos(a)*Math.cos(b));C.lookAt(0,y,0);crates[1].position.y=394+gap;R.render(S,C)}
 function view(v){exploded(false);rack.visible=false;gridBtn.classList.remove("on");walls.forEach(o=>o.visible=v);full.classList.toggle('on',v);cut.classList.toggle('on',!v);draw()}
 gridBtn.onclick=()=>{exploded(false);rack.visible=true;gridBtn.classList.add('on');cut.classList.remove('on');full.classList.remove('on');b=.58;zoom=1;draw()}
 cut.onclick=()=>view(false);full.onclick=()=>view(true);lift.onclick=()=>{gap=gap?0:170;lift.classList.toggle('on',!!gap);lift.textContent=gap?'Состыковать':'Раздвинуть';draw()}
@@ -247,6 +286,7 @@ let el=R.domElement,x,y
 el.onpointerdown=e=>{el.setPointerCapture(e.pointerId);x=e.clientX;y=e.clientY}
 el.onpointermove=e=>{if(!el.hasPointerCapture(e.pointerId))return;a-=(e.clientX-x)*.009;b=Math.min(1.56,Math.max(-1.5,b+(e.clientY-y)*.009));x=e.clientX;y=e.clientY;draw()}
 el.onwheel=e=>{e.preventDefault();zoom=Math.max(.55,Math.min(4,zoom*Math.exp(-e.deltaY*.001)));draw()}
+</script><script src="assembly.js"></script><script>
 const targets=[]
 S.traverse(o=>{if(o.isMesh&&o.geometry.userData.vent)targets.push([o,o.geometry.userData.vent,o.geometry,o.children[0].geometry])})
 let cache=[],current=-1
@@ -280,9 +320,10 @@ variants.forEach((name,i)=>{
  choices.append(btn)
 })
 face.onclick=()=>{a=0;b=0;zoom=1;view(true);if(innerWidth<760)patterns.open=false}
-window.addEventListener('keydown',e=>{if(!e.ctrlKey&&!e.metaKey&&!e.altKey&&/^[1-6]$/.test(e.key))choose(Number(e.key)-1)})
+window.addEventListener('keydown',e=>{if(!build.visible&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&/^[1-6]$/.test(e.key))choose(Number(e.key)-1)})
 patterns.open=innerWidth>=760
 let initial=3
 try{initial=Number(localStorage.getItem('beerbox.v04.vent')??3)}catch{}
 onresize=draw;view(true);choose(variants[initial]?initial:3)
+if(window.location?.hash==='#assembly')buildBtn.click()
 </script>
