@@ -67,19 +67,34 @@ for(const along of [true,false]){
   for(let j=1;j<=(along?3:2);j++)notch(j*pitch,along?124.5:41,t,83.5)
  }
 }
-// Cross ventilation through the four lanes, above and below the divider tops.
-for(let i=0;i<2;i++){
- for(const outer of [true,false]){
-  const name=outer?"Long"+i:"Row"+(i+1),y=(outer?i*(W-t):(i+1)*pitch)-1
-  const ends=[]
-  for(let j=0;j<4;j++){
-   const x=3+(j+.5)*pitch,r=(Math.min(cell-20,j===0||j===3?58:78)-10)/2
-   for(const z of (outer?[102,top-65]:[102])){
-    cut(name,x-r,y,z-5,2*r,8,10)
-    ends.push([x-r,z],[x+r,z])
+const before=inspect.measure({}).bodies
+// Kolos: XZ sketch coordinates are (X,-Z); positive extrusion runs along Y.
+// Each grain uses the same 40 points as stack.html and laser.py.
+for(const z of [102,top-65]){
+ const targets=z===102?["Long0","Row1","Row2","Long1"]:["Long0","Long1"]
+ for(let j=0;j<4;j++){
+  const center=3+(j+.5)*pitch
+  sketch.create({plane:"XZ",offset:-1,name:"Kolos_"+z+"_"+j})
+  for(const sign of [-1,1])for(const dx of [-22,0,22]){
+   const angle=sign*.59,points=[]
+   for(let k=0;k<40;k++){
+    const a=2*Math.PI*k/40,u=10*Math.cos(a),v=3.8*Math.sin(a)
+    const x=center+dx+u*Math.cos(angle)-v*Math.sin(angle)
+    const height=z+sign*12+u*Math.sin(angle)+v*Math.cos(angle)
+    points.push([x,-height])
    }
+   sketch.line({points,closed:true})
   }
-  for(const [u,z] of ends)solid.cylinder({operation:"cut",targets:[name],base:[u,y,z],axis:[0,1,0],radius:5,height:8})
+  sketch.finish({})
+  solid.extrude({operation:"cut",targets,distance:W+2})
  }
 }
 expect({bodies:33})
+// Area of a 40-sided polygon inscribed in the 20 x 7.6 mm ellipse.
+const grainArea=20*10*3.8*Math.sin(2*Math.PI/40)
+for(const part of inspect.measure({}).bodies){
+ const original=before.find(b=>b.name===part.name)
+ const count=["Long0","Long1"].includes(part.name)?48:["Row1","Row2"].includes(part.name)?24:0
+ const removed=original.volume_mm3-part.volume_mm3
+ check(part.closed && Math.abs(removed-count*grainArea*t)<0.1,"Ventilation: "+part.name)
+}
