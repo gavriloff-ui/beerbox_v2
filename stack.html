@@ -6,9 +6,25 @@ body{margin:0;background:radial-gradient(ellipse at 55% 40%,#fffdf7,#e4e0d6);fon
 #parts button{display:block;text-align:left;width:100%;font-size:13px;padding:5px 10px}
 #parts input{width:95%;accent-color:#194e40}
 @media(max-width:850px){#parts{top:auto;bottom:15%;max-width:94%;padding:5px}#parts button{display:inline-block;width:auto;font-size:10px;padding:4px}#parts input{width:40%}#parts summary{font-size:12px}}
+
+#patterns{position:absolute;left:4%;top:24%;width:195px;background:#fffcf4eb;padding:12px;border-radius:18px;box-shadow:0 6px 25px #47351e12}
+#patterns summary{cursor:pointer;font-weight:600;padding:3px 6px}
+#choices button{display:flex;align-items:center;width:100%;margin:5px 0;gap:8px;font-size:14px;padding:5px 10px}
+#choices svg{width:63px;height:29px;fill:currentColor}
+#patterns p{font-size:12px;margin:9px 5px}
+#face{font-size:13px;border:1px solid #194e40;padding:6px 13px}
+@media(max-width:980px),(max-height:680px){
+ #patterns{left:2%;top:15%;width:156px;padding:5px}
+ #choices button{padding:2px 6px;font-size:12px;margin:2px 0}
+ #choices svg{width:45px;height:23px}
+ #patterns summary{font-size:12px}
+ aside{top:1%;font-size:11px}aside h1{font-size:18px}
+}
+@media(max-height:520px){#patterns{top:2%;max-height:70vh;overflow:auto}aside{display:none}}
 </style>
 <aside><small>ФАНЕРА 6 ММ　 /　 2 × 12</small><h1>24 бутылки по 1 л</h1>442 × 324 × 806 мм в сборе</aside>
 <section id="parts" hidden><label>Разнос деталей <input id="spread" type="range" min="0" max="100" value="85"></label><details open><summary>Состав · 33 детали</summary><div id="catalog"></div></details></section>
+<details id="patterns" open><summary id="patternTitle">Вентиляция</summary><div id="choices"></div><button id="face">Вид спереди</button><p id="ventNote"></p></details>
 <footer><button id="explode">Взрыв-схема</button><button id=cut class=on>В разрезе</button><button id=full>Целиком</button><button id=gridBtn>Решётка</button><button id=lift>Раздвинуть</button><button id=reset>Сброс</button><p>Потяните для вращения · Колесо для масштаба</p></footer>
 <script src="three.min.js"></script><script>
 const T=THREE,S=new T.Scene(),C=new T.OrthographicCamera(-1,1,1,-1,1,6000),R=new T.WebGLRenderer({antialias:true,alpha:true})
@@ -32,7 +48,43 @@ lathe([[0,329],[15,329],[15,334],[12,337],[12,348],[10,350],[0,350]],white)
 function metal(pts){mesh(bottle,new T.TubeGeometry(new T.CatmullRomCurve3(pts.map(p=>new T.Vector3(...p))),24,1.65,7,false),wire)}
 for(let k of [-1,1])metal([[k*10,343,0],[k*22,341,0],[k*25,308,6],[k*24,299,14],[k*21,300,18]])
 metal([[-20,315,0],[-24,309,9],[-21,299,19],[-14,282,24],[14,282,24],[21,299,19],[24,309,9],[20,315,0]])
-function vents(shape,levels){
+const baseShapes={},variants=['Линии','Волна','Соты','Колос','Ритм','Листья']
+const range=(n,fn)=>Array.from({length:n},(_,i)=>fn(i))
+function motif(id,outer=false){
+ const tau=2*Math.PI
+ function oval(cx,cy,rx,ry,angle){
+  return range(40,i=>{
+   const t=tau*i/40,u=rx*Math.cos(t),v=ry*Math.sin(t)
+   return [cx+u*Math.cos(angle)-v*Math.sin(angle),cy+u*Math.sin(angle)+v*Math.cos(angle)]
+  })
+ }
+ function capsule(x,r,h){
+  return [-1,1].flatMap(sign=>range(17,i=>{
+   const t=Math.PI*i/16
+   return [x+sign*r*Math.cos(t),sign*(h-r+r*Math.sin(t))]
+  }))
+ }
+ switch(id){
+ case 0:return [capsule(0,5,outer?29:39).map(([x,y])=>[y,x])]
+ case 1:return [[-1,1].flatMap(sign=>range(65,i=>{
+  const t=sign*(i/32-1)
+  return [36*t,9*Math.sin(Math.PI*t)+sign*6*Math.sqrt(Math.max(0,1-t*t))]
+ }).slice(0,-1))]
+ case 2:return [-24,0,24].map(x=>range(6,i=>[x+10*Math.sin(tau*i/6),10*Math.cos(tau*i/6)]))
+ case 3:return [-1,1].flatMap(sign=>[-22,0,22].map(x=>oval(x,sign*12,10,3.8,sign*.59)))
+ case 4:return [8,13,18,13,8].map((h,i)=>capsule(13*(i-2),3.5,h))
+ case 5:return [oval(-24,-1,15,5.5,-.59),oval(0,4,5.5,13,0),oval(24,-1,15,5.5,.59)]
+ }
+}
+function vents(shape,levels,id=0){
+ if(!id)baseShapes[levels.length]={shape:shape.clone(),levels}
+ if(id){
+  for(const x of [56,162,268,374])for(const y of levels)for(const poly of motif(id)){
+   const hole=new T.Path(poly.map(([u,v])=>new T.Vector2(x+u,y+v)))
+   hole.closePath();shape.holes.push(hole)
+  }
+  return
+ }
  for(const x of [56,162,268,374])for(const y of levels){
   const r=x===56||x===374?24:34,hole=new T.Path()
   hole.moveTo(x-r,y+5);hole.lineTo(x+r,y+5)
@@ -90,6 +142,7 @@ function profile(w,h,step,handle,x,y,z,hide){
  hole.moveTo(a,c+18);hole.lineTo(b,c+18);hole.absarc(b,c,18,Math.PI/2,-Math.PI/2,true);hole.lineTo(a,c-18);hole.absarc(a,c,18,-Math.PI/2,-3*Math.PI/2,true);hole.closePath();shape.holes.push(hole)
  }
  let geo=new T.ExtrudeGeometry(shape,{depth:6,bevelEnabled:false})
+ if(step&&!handle)geo.userData.vent=2
  if(handle)geo.rotateY(-Math.PI/2)
  let o=mesh(g,geo,wood,x,y,z);add(o,new T.LineSegments(new T.EdgesGeometry(geo,20),edge));if(hide)walls.push(o)
 }
@@ -119,6 +172,7 @@ for(const along of [true,false]){
  shape.closePath()
  if(along)vents(shape,[60])
  const geo=new T.ExtrudeGeometry(shape,{depth:6,bevelEnabled:false})
+ if(along)geo.userData.vent=1
  if(!along)geo.rotateY(-Math.PI/2)
  for(let j=1;j<=(along?2:3);j++){
   const o=mesh(g,geo,wood,along?0:106*j+6,42,along?106*j:0)
@@ -163,7 +217,7 @@ for(const [key,title] of Object.entries(names)){
 }
 function exploded(on){
  assembly.visible=on;parts.hidden=!on;explode.classList.toggle('on',on);lift.hidden=on
- document.querySelector('aside').innerHTML=on?'<small>V0.2.0 · ФАНЕРА 6 ММ</small><h1>Сборка ящика</h1>Выберите группу деталей':'<small>V0.2.0 · ФАНЕРА 6 ММ</small><h1>24 бутылки по 1 л</h1>442 × 324 × 806 мм в сборе'
+ document.querySelector('aside').innerHTML=on?'<small>V0.3.0 · ФАНЕРА 6 ММ</small><h1>Сборка ящика</h1>Выберите группу деталей':'<small>V0.3.0 · ФАНЕРА 6 ММ</small><h1>24 бутылки по 1 л</h1>442 × 324 × 806 мм в сборе'
 }
 explode.onclick=()=>{
  if(assembly.visible){reset.click();return}
@@ -193,5 +247,42 @@ let el=R.domElement,x,y
 el.onpointerdown=e=>{el.setPointerCapture(e.pointerId);x=e.clientX;y=e.clientY}
 el.onpointermove=e=>{if(!el.hasPointerCapture(e.pointerId))return;a-=(e.clientX-x)*.009;b=Math.min(1.56,Math.max(-1.5,b+(e.clientY-y)*.009));x=e.clientX;y=e.clientY;draw()}
 el.onwheel=e=>{e.preventDefault();zoom=Math.max(.55,Math.min(4,zoom*Math.exp(-e.deltaY*.001)));draw()}
-onresize=draw;view(true)
+const targets=[]
+S.traverse(o=>{if(o.isMesh&&o.geometry.userData.vent)targets.push([o,o.geometry.userData.vent,o.geometry,o.children[0].geometry])})
+let cache=[],current=-1
+function choose(id){
+ if(id===current)return
+ const next={}
+ if(id)for(const k of [1,2]){
+  const base=baseShapes[k],shape=base.shape.clone()
+  vents(shape,base.levels,id)
+  const geo=new T.ExtrudeGeometry(shape,{depth:6,bevelEnabled:false})
+  next[k]=[geo,new T.EdgesGeometry(geo,20)]
+ }
+ for(const [o,k,original,outline] of targets){
+  const pair=next[k]||[original,outline]
+  o.geometry=pair[0];o.children[0].geometry=pair[1]
+ }
+ cache.forEach(g=>g.dispose());cache=Object.values(next).flat()
+ current=id
+ Array.from(choices.children).forEach((btn,i)=>{
+  btn.classList.toggle('on',i===id);btn.setAttribute('aria-pressed',String(i===id))
+ })
+ patternTitle.textContent='Вентиляция · '+(id+1)+'/6'
+ ventNote.textContent=id?'Эскиз · раскрой пока для «Линий»':'Этот рисунок в SVG и DXF'
+ try{localStorage.setItem('beerbox.vent',String(id))}catch{}
+ draw()
+}
+variants.forEach((name,i)=>{
+ const btn=document.createElement('button')
+ btn.innerHTML='<svg viewBox="-42 -21 84 42" aria-hidden="true"><g transform="scale(1,-1)">'+motif(i).map(poly=>'<polygon points="'+poly.map(p=>p.join(',')).join(' ')+'"/>').join('')+'</g></svg>'+name
+ btn.onclick=()=>{choose(i);if(innerWidth<760)patterns.open=false}
+ choices.append(btn)
+})
+face.onclick=()=>{a=0;b=0;zoom=1;view(true);if(innerWidth<760)patterns.open=false}
+window.addEventListener('keydown',e=>{if(!e.ctrlKey&&!e.metaKey&&!e.altKey&&/^[1-6]$/.test(e.key))choose(Number(e.key)-1)})
+patterns.open=innerWidth>=760
+let initial=0
+try{initial=Number(localStorage.getItem('beerbox.vent'))}catch{}
+onresize=draw;view(true);choose(variants[initial]?initial:0)
 </script>
