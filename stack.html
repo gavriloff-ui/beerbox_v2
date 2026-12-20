@@ -2,7 +2,7 @@
 <style>
 body{margin:0;background:radial-gradient(ellipse at 55% 40%,#fffdf7,#e4e0d6);font:15px system-ui;color:#213b33}canvas{display:block;touch-action:none;cursor:grab}aside{position:absolute;top:5%;left:4%;pointer-events:none}h1{font-size:clamp(21px,3vw,42px);letter-spacing:-.05em;margin:6px 0}small{letter-spacing:.14em;font-weight:700}footer{position:absolute;bottom:2%;left:50%;transform:translateX(-50%);width:max-content;max-width:96%;text-align:center}button{border:none;background:white;color:inherit;padding:11px 15px;border-radius:20px;cursor:pointer;font:inherit;margin:2px}button.on{background:#194e40;color:white}p{margin:6px 0;font-size:13px} @media(max-width:650px){aside{top:2%}button{font-size:12px;padding:8px}p{font-size:11px}}
 </style>
-<aside><small>ФАНЕРА 6 ММ　 /　 2 × 12</small><h1>24 бутылки по 1 л</h1>430 × 324 × 758 мм в сборе</aside>
+<aside><small>ФАНЕРА 6 ММ　 /　 2 × 12</small><h1>24 бутылки по 1 л</h1>442 × 324 × 782 мм в сборе</aside>
 <footer><button id=cut class=on>В разрезе</button><button id=full>Целиком</button><button id=lift>Раздвинуть</button><button id=reset>Сброс</button><p>Потяните для вращения · Колесо для масштаба</p></footer>
 <script src="three.min.js"></script><script>
 const T=THREE,S=new T.Scene(),C=new T.OrthographicCamera(-1,1,1,-1,1,6000),R=new T.WebGLRenderer({antialias:true,alpha:true})
@@ -28,26 +28,43 @@ for(let k of [-1,1])metal([[k*10,343,0],[k*22,341,0],[k*25,308,6],[k*24,299,14],
 metal([[-20,315,0],[-24,309,9],[-21,299,19],[-14,282,24],[14,282,24],[21,299,19],[24,309,9],[20,315,0]])
 const walls=[],crates=[]
 for(let n=0;n<2;n++){
-let g=add(S,new T.Group(),-215,n*376,-162);crates.push(g)
+let g=add(S,new T.Group(),-215,n*382,-162);crates.push(g)
 function panel(x,z,y,w,d,h,hide=false){let geo=new T.BoxGeometry(w,h,d),o=mesh(g,geo,wood,x+w/2,y+h/2,z+d/2);add(o,new T.LineSegments(new T.EdgesGeometry(geo),edge));if(hide)walls.push(o)}
-panel(0,0,6,430,324,6);panel(7,7,0,416,310,6)
-for(let i=0;i<2;i++){
-panel(0,i*318,12,430,6,370,i);panel(i*424,6,12,6,312,370,i)
-for(let j=0;j<4;j++)panel(6+j*106,106+i*106,12,100,6,165)}
-for(let i=1;i<=3;i++)panel(i*106,6,12,6,312,165)
-for(let i=0;i<12;i++)add(g,bottle.clone(),56+i%4*106,12,56+Math.floor(i/4)*106)
+for(let i=0;i<2;i++)panel(0,0,18+6*i,430,324,6)
+for(let x of [0,382])for(let z of [0,288])for(let k=0;k<3;k++)panel(x,z,6*k,48,36,6)
+function profile(w,h,step,handle,x,y,z,hide){
+ let shape=new T.Shape()
+ shape.moveTo(0,0);shape.lineTo(w,0)
+ if(step){shape.lineTo(w,h-19);shape.lineTo(w-step,h-19);shape.lineTo(w-step,h);shape.lineTo(step,h);shape.lineTo(step,h-19);shape.lineTo(0,h-19)}
+ else{shape.lineTo(w,h);shape.lineTo(0,h)}
+ shape.closePath()
+ if(handle){
+ let hole=new T.Path(),a=w/2-42,b=w/2+42,c=346-y
+ hole.moveTo(a,c+18);hole.lineTo(b,c+18);hole.absarc(b,c,18,Math.PI/2,-Math.PI/2,true);hole.lineTo(a,c-18);hole.absarc(a,c,18,-Math.PI/2,-3*Math.PI/2,true);hole.closePath();shape.holes.push(hole)
+ }
+ let geo=new T.ExtrudeGeometry(shape,{depth:6,bevelEnabled:false})
+ if(handle)geo.rotateY(-Math.PI/2)
+ let o=mesh(g,geo,wood,x,y,z);add(o,new T.LineSegments(new T.EdgesGeometry(geo,20),edge));if(hide)walls.push(o)
 }
-let a=.56,b=.42,zoom=1,gap=0
+for(let i=0;i<2;i++){
+profile(430,370,49,false,0,30,i*318,i)
+profile(312,370,31,true,6+i*424,30,6,i)
+profile(168,84,0,true,i*436,304,78,i)
+for(let j=0;j<4;j++)panel(6+j*106,106+i*106,30,100,6,165)}
+for(let i=1;i<=3;i++)panel(i*106,6,30,6,312,165)
+for(let i=0;i<12;i++)add(g,bottle.clone(),56+i%4*106,30,56+Math.floor(i/4)*106)
+}
+let a=.85,b=.32,zoom=1,gap=0
 function draw(){
 let ratio=innerWidth/innerHeight,H=(1100+gap)*Math.max(1,.70/ratio)/zoom
 R.setSize(innerWidth,innerHeight);C.left=-H*ratio/2;C.right=-C.left;C.top=H*.53;C.bottom=-H*.47;C.updateProjectionMatrix()
-let y=379+gap/2;C.position.set(2400*Math.sin(a)*Math.cos(b),y+2400*Math.sin(b),2400*Math.cos(a)*Math.cos(b));C.lookAt(0,y,0);crates[1].position.y=376+gap;R.render(S,C)}
+let y=391+gap/2;C.position.set(2400*Math.sin(a)*Math.cos(b),y+2400*Math.sin(b),2400*Math.cos(a)*Math.cos(b));C.lookAt(0,y,0);crates[1].position.y=382+gap;R.render(S,C)}
 function view(v){walls.forEach(o=>o.visible=v);full.classList.toggle('on',v);cut.classList.toggle('on',!v);draw()}
 cut.onclick=()=>view(false);full.onclick=()=>view(true);lift.onclick=()=>{gap=gap?0:170;lift.classList.toggle('on',!!gap);lift.textContent=gap?'Состыковать':'Раздвинуть';draw()}
-reset.onclick=()=>{a=.56;b=.42;zoom=1;if(gap)lift.click();view(false)}
+reset.onclick=()=>{a=.85;b=.32;zoom=1;if(gap)lift.click();view(true)}
 let el=R.domElement,x,y
 el.onpointerdown=e=>{el.setPointerCapture(e.pointerId);x=e.clientX;y=e.clientY}
 el.onpointermove=e=>{if(!el.hasPointerCapture(e.pointerId))return;a-=(e.clientX-x)*.009;b=Math.min(1.56,Math.max(-1.5,b+(e.clientY-y)*.009));x=e.clientX;y=e.clientY;draw()}
 el.onwheel=e=>{e.preventDefault();zoom=Math.max(.55,Math.min(4,zoom*Math.exp(-e.deltaY*.001)));draw()}
-onresize=draw;view(false)
+onresize=draw;view(true)
 </script>
