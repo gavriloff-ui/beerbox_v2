@@ -44,7 +44,27 @@ for(let i=0;i<2;i++){
   cut(name,start,W/2-42,top-72,8,84,36)
   for(const delta of [-42,42])solid.cylinder({operation:"cut",targets:[name],base:[start,W/2+delta,top-54],axis:[1,0,0],radius:18,height:8})
  }
- for(let j=0;j<4;j++)p("Crossbar"+i+j,t+j*pitch,(i+1)*pitch,42,cell,t,165)
+ // Mortises aligned with the two tabs at each end of a divider.
+ for(const z of [67,152]){
+  for(let n=1;n<=3;n++)cut(side,n*pitch,y-1,z,t,8,30)
+  for(let n=1;n<=2;n++)cut(end,x-1,n*pitch,z,8,t,30)
+ }
 }
-for(let i=1;i<=3;i++)p("Partition"+i,i*pitch,t,42,t,W-12,165)
-expect({bodies:39})
+for(const along of [true,false]){
+ const span=along?L:W
+ for(let n=1;n<=(along?2:3);n++){
+  const name=(along?"Row":"Column")+n,pos=n*pitch
+  p(name,along?0:pos,along?pos:0,42,along?span:t,along?t:span,165)
+  function notch(a,z,w,h){
+   if(along)cut(name,a,pos-1,z,w,8,h)
+   else cut(name,pos-1,a,z,8,w,h)
+  }
+  for(const a of [-1,span-t]){
+   notch(a,41,7,26)
+   notch(a,97,7,55)
+   notch(a,182,7,26)
+  }
+  for(let j=1;j<=(along?3:2);j++)notch(j*pitch,along?124.5:41,t,83.5)
+ }
+}
+expect({bodies:33})
