@@ -81,6 +81,33 @@ function setPlayback(state){
  autoToggle.textContent={idle:'▶ Автосборка',playing:'Ⅱ Пауза',paused:'▶ Продолжить',finished:'▶ Ещё раз'}[state]
  if(state==='playing')frame=requestAnimationFrame(autoFrame)
 }
+// Orbit around the assembled parts after seating them, before introducing the next set.
+// Azimuth, elevation, focus height and visible spans in mm.
+const shots=[
+ [.34,-.88,20,730,670],[.62,-.70,10,730,670],
+ [.92,-.80,10,730,670],[.58,-.91,10,730,670],
+ [.35,.76,168,730,670],[.72,.69,168,730,670],
+ [1.12,.38,210,940,855],[.42,.41,210,940,855],
+ [1.15,.31,210,940,855],[.92,-.72,150,760,875],
+ [.63,-.88,150,760,875],[.35,-.73,150,760,875],
+ [.74,.45,206,740,800]
+]
+let focusY=20,spanX=730,spanY=670,flight=null
+function orbit(t){
+ if(!flight)flight=[a,b,focusY,spanX,spanY,zoom]
+ const [az,el,y,w,h]=shots[stage+1]
+ const delta=az-flight[0]
+ const target=[flight[0]+Math.atan2(Math.sin(delta),Math.cos(delta)),el,y,w,h,1]
+ const ease=t*t*t*(10+t*(-15+6*t))
+ ;[a,b,focusY,spanX,spanY,zoom]=flight.map((v,i)=>v+(target[i]-v)*ease)
+ // Pull back a little while crossing the plane of the base.
+ zoom/=1+.075*Math.sin(Math.PI*ease)
+ draw()
+}
+function takeCamera(){
+ if(build.visible&&flight&&playback==='playing')setPlayback('paused')
+ if(flight){flight=null;elapsed=stage===0?3600:4600}
+}
 function autoFrame(now){
  if(playback!=='playing')return
  if(lastTime!==null)elapsed+=(now-lastTime)*(Number(speed.value)||1)
@@ -90,6 +117,9 @@ function autoFrame(now){
   elapsed=0
   goStep(stage+1,true)
   if(stage===stages.length-1){setPlayback('finished');return}
+ }else if(elapsed>=duration-1900&&!window.matchMedia('(prefers-reduced-motion: reduce)').matches){
+  if(stage)travel.value=100
+  orbit((elapsed-duration+1900)/1900)
  }else if(stage){
   const t=Math.max(0,Math.min(1,(elapsed-2100)/2500))
   const value=Math.round(100*t*t*(3-2*t))
@@ -123,8 +153,8 @@ function animateStep(){
  frame=requestAnimationFrame(tick)
 }
 function stepCamera(){
- a=stage===6||stage===8?1.12:.59
- b=stage<=3||stage>=9&&stage<=11?-.74:stage<=5?.75:.38
+ flight=null
+ ;[a,b,focusY,spanX,spanY]=shots[stage]
  zoom=1;draw()
 }
 function goStep(n,automatic=false){
@@ -152,10 +182,10 @@ leaveGuide.onclick=()=>{
 prevStage.onclick=()=>goStep(Math.max(0,stage-1))
 nextStage.onclick=()=>stage===12?leaveGuide.click():goStep(stage+1)
 stageMenu.onchange=()=>goStep(Number(stageMenu.value))
-travel.oninput=()=>{setPlayback("idle");draw()}
+travel.oninput=()=>{flight=null;setPlayback("idle");draw()}
 seat.onclick=()=>{travel.value=100;travel.oninput()}
 showGlue.onchange=()=>{if(playback==='playing'||playback==='paused'){draw();return}if(showGlue.checked){travel.value=0;travel.oninput()}else draw()}
-replay.onclick=()=>{setPlayback("idle");animateStep()};homeCam.onclick=stepCamera
+replay.onclick=()=>{flight=null;setPlayback("idle");animateStep()};homeCam.onclick=()=>{takeCamera();stepCamera()}
 window.addEventListener('keydown',e=>{
  if(!build.visible||e.target===speed||e.target===stageMenu||e.target===travel)return
  if(e.key==='ArrowRight')nextStage.click()
