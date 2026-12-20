@@ -16,7 +16,7 @@ def floor():
             [(424,318)]+[(430-x,324-y) for x,y in tabbed(4)]+
             [(6,318)]+[(y,324-x) for x,y in tabbed(3)])
 def vents(y):
-    return [(x,y,11) for x in (32,138,292,398)]
+    return [(x,y,r,5) for x,r in zip((56,162,268,374),(24,34,34,24))]
 def wall(end):
     w,n,step=(324,3,37) if end else (430,4,49)
     side=[(6*((k+end)%2),25*(k+d)) for k in range(15) for d in (0,1)]
@@ -69,7 +69,7 @@ def render(name,W,H,items):
         for hole in holes:
             if isinstance(hole,list):inside.append(path(hole))
             elif len(hole)==3:inside.append(('circle',(*point(*hole[:2]),hole[2])))
-            else:inside.append(('grip',(*point(*hole),rot)))
+            else:inside.append(('grip',(*point(*hole[:2]),rot,*(hole[2:] or (42,18)))))
         labels.append(f'<text x="{X+dx/2}" y="{Y+dy/2+5}">{code}</text>')
     svg=[];dxf=[]
     def pair(k,v):dxf.extend([str(k),str(v)])
@@ -83,17 +83,17 @@ def render(name,W,H,items):
             pair(0,'CIRCLE');pair(100,'AcDbEntity');pair(8,0);pair(100,'AcDbCircle');xy(x,y);pair(40,r)
             continue
         if kind=='grip':
-            x,y,rot=data
-            pts=[(x-v,y+u) if rot else (x+u,y+v) for u,v in rect(-42,-18,84,36)]
+            x,y,rot,half,radius=data
+            pts=[(x-v,y+u) if rot else (x+u,y+v) for u,v in rect(-half,-radius,2*half,2*radius)]
         else:pts=data
         commands=[]
         pair(0,'LWPOLYLINE');pair(100,'AcDbEntity');pair(8,0);pair(100,'AcDbPolyline');pair(90,len(pts));pair(70,1)
         for i,(x,y) in enumerate(pts):
-            op='M' if i==0 else ('A18 18 0 0 1 ' if kind=='grip' and i==2 else 'L')
+            op='M' if i==0 else (f'A{radius} {radius} 0 0 1 ' if kind=='grip' and i==2 else 'L')
             commands.append(f'{op}{x} {y}')
             xy(x,y)
             if kind=='grip' and i in (1,3):pair(42,-1)
-        if kind=='grip':commands.append('A18 18 0 0 1 %s %s'%pts[0])
+        if kind=='grip':commands.append(f'A{radius} {radius} 0 0 1 %s %s'%pts[0])
         svg.append('<path d="'+' '.join(commands)+' Z"/>')
     pair(0,'ENDSEC');pair(0,'EOF')
     head=f'<svg xmlns="http://www.w3.org/2000/svg" width="{W}mm" height="{H}mm" viewBox="0 0 {W} {H}">'
@@ -116,7 +116,7 @@ for k,title in zip('ABCDEFGHJ',legend):
     rows+=f'<tr><td>{k}<td>{title}<td>{w} × {h}<td>{sum(i[0]==k for i in layout)}'
 page=f"""<!doctype html><meta charset="utf-8"><title>Раскрой · Beerbox 12</title>
 <style>body{{max-width:1080px;margin:3% auto;padding:0 16px;color:#183e39;font:16px/1.5 system-ui}}h1,h2{{line-height:1.15}}table{{border-collapse:collapse;width:100%}}td,th{{padding:5px;text-align:left;border-bottom:1px solid #ddd}}section{{display:grid;grid-template-columns:1fr 1fr;gap:24px}}a{{color:#126454}}@media(max-width:750px){{section{{display:block}}}}</style>
-<h1>Раскрой одного ящика · 12 × 1 л</h1>
+<h1>Раскрой одного ящика · 12 × 1 л · v0.2.0</h1>
 <p>Фанера 6 мм · Лист 1500 × 1000 мм · 33 детали · Все размеры в мм</p>
 <p>Карта для просмотра. Для резки выберите один файл —
 <a href="beerbox12-1500x1000.svg" download>SVG</a> или <a href="beerbox12-1500x1000.dxf" download>DXF</a>. Контуры номинальные, без компенсации реза, рамки и подписей.</p>
@@ -140,7 +140,8 @@ for name,count in [('beerbox12-1500x1000',95),('fit-test',18)]:
     data=(OUT/(name+'.dxf')).read_text().splitlines()
     assert len(svg)==count==data.count('LWPOLYLINE')+data.count('CIRCLE')
     assert len({ET.tostring(e).strip() for e in svg})==count
-    assert data.count('CIRCLE')==(24 if count==95 else 0)
+    assert data.count('CIRCLE')==0
+    assert sum(e.get('d','').count('A5 ') for e in svg)==(48 if count==95 else 0)
     assert sum(e.get('d','').count('A18') for e in svg)==(8 if count==95 else 0)
 assert len(layout)==33
 def area(p):
@@ -148,3 +149,22 @@ def area(p):
 for k,expected in dict(A=430*394-2*49*19-14*6*25,B=324*394-2*37*19-16*6*25,C=418*312+14*56*6,D=418*165+4*6*30-3*6*82.5,E=312*165+4*6*30-2*6*82.5).items():
     assert area(parts[k][0])==expected,k
 print('Geometry and file counts OK')
+# Front elevation for the README, separate from the machine files.
+front=['<svg xmlns="http://www.w3.org/2000/svg" width="480" height="456" viewBox="-25 -22 480 456"><rect x="-25" y="-22" width="480" height="456" fill="#f5f2ea"/><g stroke="#90613b" stroke-width=".75" fill="#c89056">']
+for x in [0,382]:
+    for k in range(3):
+        front.append(f'<rect x="{x}" y="{394+k*6}" width="48" height="6"/>')
+for x in [0,424]:
+    front.append(f'<rect x="{x}" y="19" width="6" height="375"/>')
+for x in [-6,430]:
+    front.append(f'<rect x="{x}" y="12" width="6" height="84"/>')
+def face(p,color):
+    points=' '.join(f'{x},{394-y}' for x,y in p)
+    front.append(f'<polygon points="{points}" fill="{color}"/>')
+face(parts['A'][0],'#edc48b')
+for h in parts['A'][1]:
+    if isinstance(h,list):face(h,'#cc9b65')
+    else:
+        x,y,a,r=h
+        front.append(f'<rect x="{x-a-r}" y="{394-y-r}" width="{2*(a+r)}" height="{2*r}" rx="{r}" fill="#392c23"/>')
+(OUT.parent/'front.svg').write_text(''.join(front)+'</g></svg>',encoding='ascii')

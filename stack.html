@@ -1,9 +1,15 @@
 <!doctype html><meta charset=utf-8><meta name="viewport" content="width=device-width,initial-scale=1"><title>Бугель · 24 бутылки</title>
 <style>
 body{margin:0;background:radial-gradient(ellipse at 55% 40%,#fffdf7,#e4e0d6);font:15px system-ui;color:#213b33}canvas{display:block;touch-action:none;cursor:grab}aside{position:absolute;top:5%;left:4%;pointer-events:none}h1{font-size:clamp(21px,3vw,42px);letter-spacing:-.05em;margin:6px 0}small{letter-spacing:.14em;font-weight:700}footer{position:absolute;bottom:2%;left:50%;transform:translateX(-50%);width:max-content;max-width:96%;text-align:center}button{border:none;background:white;color:inherit;padding:11px 15px;border-radius:20px;cursor:pointer;font:inherit;margin:2px}button.on{background:#194e40;color:white}p{margin:6px 0;font-size:13px} @media(max-width:650px){aside{top:2%}button{font-size:12px;padding:8px}p{font-size:11px}}
+
+#parts{position:absolute;top:3%;right:2%;background:#fffcf4ef;padding:12px;border-radius:16px;max-width:235px}
+#parts button{display:block;text-align:left;width:100%;font-size:13px;padding:5px 10px}
+#parts input{width:95%;accent-color:#194e40}
+@media(max-width:850px){#parts{top:auto;bottom:15%;max-width:94%;padding:5px}#parts button{display:inline-block;width:auto;font-size:10px;padding:4px}#parts input{width:40%}#parts summary{font-size:12px}}
 </style>
 <aside><small>ФАНЕРА 6 ММ　 /　 2 × 12</small><h1>24 бутылки по 1 л</h1>442 × 324 × 806 мм в сборе</aside>
-<footer><button id=cut class=on>В разрезе</button><button id=full>Целиком</button><button id=gridBtn>Решётка</button><button id=lift>Раздвинуть</button><button id=reset>Сброс</button><p>Потяните для вращения · Колесо для масштаба</p></footer>
+<section id="parts" hidden><label>Разнос деталей <input id="spread" type="range" min="0" max="100" value="85"></label><details open><summary>Состав · 33 детали</summary><div id="catalog"></div></details></section>
+<footer><button id="explode">Взрыв-схема</button><button id=cut class=on>В разрезе</button><button id=full>Целиком</button><button id=gridBtn>Решётка</button><button id=lift>Раздвинуть</button><button id=reset>Сброс</button><p>Потяните для вращения · Колесо для масштаба</p></footer>
 <script src="three.min.js"></script><script>
 const T=THREE,S=new T.Scene(),C=new T.OrthographicCamera(-1,1,1,-1,1,6000),R=new T.WebGLRenderer({antialias:true,alpha:true})
 document.body.append(R.domElement);R.setPixelRatio(Math.min(devicePixelRatio,2))
@@ -27,10 +33,12 @@ function metal(pts){mesh(bottle,new T.TubeGeometry(new T.CatmullRomCurve3(pts.ma
 for(let k of [-1,1])metal([[k*10,343,0],[k*22,341,0],[k*25,308,6],[k*24,299,14],[k*21,300,18]])
 metal([[-20,315,0],[-24,309,9],[-21,299,19],[-14,282,24],[14,282,24],[21,299,19],[24,309,9],[20,315,0]])
 function vents(shape,levels){
- for(const x of [32,138,292,398])for(const y of levels){
-  const hole=new T.Path()
-  hole.absarc(x,y,11,0,Math.PI*2,true)
-  shape.holes.push(hole)
+ for(const x of [56,162,268,374])for(const y of levels){
+  const r=x===56||x===374?24:34,hole=new T.Path()
+  hole.moveTo(x-r,y+5);hole.lineTo(x+r,y+5)
+  hole.absarc(x+r,y,5,Math.PI/2,-Math.PI/2,true)
+  hole.lineTo(x-r,y-5);hole.absarc(x-r,y,5,-Math.PI/2,-3*Math.PI/2,true)
+  hole.closePath();shape.holes.push(hole)
  }
 }
 const walls=[],crates=[],rack=add(S,new T.Group(),-215,0,-162)
@@ -120,18 +128,67 @@ for(const along of [true,false]){
 }
 for(let i=0;i<12;i++)add(g,bottle.clone(),56+i%4*106,42,56+Math.floor(i/4)*106)
 }
+const assembly=add(S,new T.Group(),-215,0,-162)
+const names={A:'Длинные стенки',B:'Торцы',C:'Слои дна',D:'Продольные перегородки',E:'Поперечные перегородки',F:'Длинные планки',G:'Короткие планки',H:'Накладки ручек',J:'Слои ножек'}
+const highlight=mat(0xe08432),fade=mat(0xc8bfa9,{transparent:true,opacity:.12,depthWrite:false})
+const codes='CFGFGCFGFG'+'J'.repeat(12)+'ABHABHDDEEE'
+for(const [i,code] of [...codes].entries()){
+ const obj=crates[0].children[i].clone(),p=obj.position.clone(),v=new T.Vector3()
+ const sign=i<25?-1:1
+ if(code==='C')v.y=i===0?-160:-85
+ if(code==='F'||code==='G')v.set(code==='G'?Math.sign(p.x-215)*80:0,i<5?-300:-235,code==='F'?Math.sign(p.z-162)*80:0)
+ if(code==='J')v.set(Math.sign(p.x-215)*75,-480+(i-10)%3*54,Math.sign(p.z-162)*75)
+ if(code==='A')v.z=sign*310
+ if(code==='B'||code==='H')v.x=sign*(code==='H'?450:290)
+ if(code==='D')v.set(0,200,(i===28?-1:1)*55)
+ if(code==='E')v.set((i-31)*60,430,0)
+ obj.userData={code,p,v};assembly.add(obj)
+}
+assembly.visible=false
+let selected=''
+for(const [key,title] of Object.entries(names)){
+ const btn=document.createElement('button')
+ btn.textContent=key+' · '+title+' × '+[...codes].filter(k=>k===key).length
+ catalog.append(btn)
+ btn.onclick=()=>{
+  selected=selected===key?'':key
+  for(const item of catalog.children)item.classList.toggle('on',item===btn&&!!selected)
+  for(const o of assembly.children){
+   const active=o.userData.code===selected
+   o.material=!selected?wood:active?highlight:fade
+   o.children[0].visible=!selected||active
+  }
+  draw()
+ }
+}
+function exploded(on){
+ assembly.visible=on;parts.hidden=!on;explode.classList.toggle('on',on);lift.hidden=on
+ document.querySelector('aside').innerHTML=on?'<small>V0.2.0 · ФАНЕРА 6 ММ</small><h1>Сборка ящика</h1>Выберите группу деталей':'<small>V0.2.0 · ФАНЕРА 6 ММ</small><h1>24 бутылки по 1 л</h1>442 × 324 × 806 мм в сборе'
+}
+explode.onclick=()=>{
+ if(assembly.visible){reset.click();return}
+ rack.visible=false;exploded(true)
+ for(const btn of [gridBtn,cut,full])btn.classList.remove('on')
+ a=.6;b=.45;zoom=1;parts.querySelector('details').open=innerWidth>850;draw()
+}
+spread.oninput=()=>draw()
 let a=.85,b=.32,zoom=1,gap=0
 function draw(){
 const isolated=rack.visible
-crates.forEach(o=>o.visible=!isolated)
+crates.forEach(o=>o.visible=!isolated&&!assembly.visible)
 rack.children.forEach(o=>o.position.y=42+(gap&&o.userData.upper?200:0))
 let ratio=innerWidth/innerHeight,H=(isolated?Math.max(gap?830:650,620/ratio):(1100+gap)*Math.max(1,.70/ratio))/zoom
+if(assembly.visible){
+ const f=spread.value/100
+ for(const o of assembly.children)o.position.copy(o.userData.p).addScaledVector(o.userData.v,f)
+ H=Math.max(1820,(innerWidth>850?2100:1580)/ratio)/zoom
+}
 R.setSize(innerWidth,innerHeight);C.left=-H*ratio/2;C.right=-C.left;C.top=H*.53;C.bottom=-H*.47;C.updateProjectionMatrix()
-let y=isolated?(gap?224.5:124.5):403+gap/2;C.position.set(2400*Math.sin(a)*Math.cos(b),y+2400*Math.sin(b),2400*Math.cos(a)*Math.cos(b));C.lookAt(0,y,0);crates[1].position.y=394+gap;R.render(S,C)}
-function view(v){rack.visible=false;gridBtn.classList.remove("on");walls.forEach(o=>o.visible=v);full.classList.toggle('on',v);cut.classList.toggle('on',!v);draw()}
-gridBtn.onclick=()=>{rack.visible=true;gridBtn.classList.add('on');cut.classList.remove('on');full.classList.remove('on');b=.58;zoom=1;draw()}
+let y=assembly.visible?155:isolated?(gap?224.5:124.5):403+gap/2;C.position.set(2400*Math.sin(a)*Math.cos(b),y+2400*Math.sin(b),2400*Math.cos(a)*Math.cos(b));C.lookAt(0,y,0);crates[1].position.y=394+gap;R.render(S,C)}
+function view(v){exploded(false);rack.visible=false;gridBtn.classList.remove("on");walls.forEach(o=>o.visible=v);full.classList.toggle('on',v);cut.classList.toggle('on',!v);draw()}
+gridBtn.onclick=()=>{exploded(false);rack.visible=true;gridBtn.classList.add('on');cut.classList.remove('on');full.classList.remove('on');b=.58;zoom=1;draw()}
 cut.onclick=()=>view(false);full.onclick=()=>view(true);lift.onclick=()=>{gap=gap?0:170;lift.classList.toggle('on',!!gap);lift.textContent=gap?'Состыковать':'Раздвинуть';draw()}
-reset.onclick=()=>{a=.85;b=.32;zoom=1;if(gap)lift.click();view(true)}
+reset.onclick=()=>{spread.value=85;if(selected)Array.from(catalog.children).find(btn=>btn.textContent.startsWith(selected)).click();a=.85;b=.32;zoom=1;if(gap)lift.click();view(true)}
 let el=R.domElement,x,y
 el.onpointerdown=e=>{el.setPointerCapture(e.pointerId);x=e.clientX;y=e.clientY}
 el.onpointermove=e=>{if(!el.hasPointerCapture(e.pointerId))return;a-=(e.clientX-x)*.009;b=Math.min(1.56,Math.max(-1.5,b+(e.clientY-y)*.009));x=e.clientX;y=e.clientY;draw()}
