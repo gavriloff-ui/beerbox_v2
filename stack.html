@@ -48,11 +48,22 @@ for(let i=0;i<2;i++){
 for(let x of [0,382])for(let z of [0,288])for(let k=0;k<3;k++)panel(x,z,6*k,48,36,6)
 function profile(w,h,step,handle,x,y,z,hide){
  let shape=new T.Shape()
- shape.moveTo(0,0);shape.lineTo(w,0)
- if(step){shape.lineTo(w,h-19);shape.lineTo(w-step,h-19);shape.lineTo(w-step,h);shape.lineTo(step,h);shape.lineTo(step,h-19);shape.lineTo(0,h-19)}
- else{shape.lineTo(w,h);shape.lineTo(0,h)}
+ if(step){
+  const inset=k=>(k%2===Number(handle)?0:6),band=(h-19)/15
+  shape.moveTo(inset(0),0)
+  for(let k=0;k<15;k++){
+   shape.lineTo(w-inset(k),k*band)
+   shape.lineTo(w-inset(k),(k+1)*band)
+  }
+  shape.lineTo(w-step,h-19);shape.lineTo(w-step,h)
+  shape.lineTo(step,h);shape.lineTo(step,h-19)
+  for(let k=14;k>=0;k--){
+   shape.lineTo(inset(k),(k+1)*band)
+   shape.lineTo(inset(k),k*band)
+  }
+ }else{shape.moveTo(0,0);shape.lineTo(w,0);shape.lineTo(w,h);shape.lineTo(0,h)}
  shape.closePath()
- if(step)for(let k=0;k<(handle?3:4);k++){let a=(handle?22:28)+106*k,hole=new T.Path();hole.moveTo(a,12);hole.lineTo(a,24);hole.lineTo(a+56,24);hole.lineTo(a+56,12);hole.closePath();shape.holes.push(hole)}
+ if(step)for(let k=0;k<(handle?3:4);k++){let a=28+106*k,hole=new T.Path();hole.moveTo(a,12);hole.lineTo(a,24);hole.lineTo(a+56,24);hole.lineTo(a+56,12);hole.closePath();shape.holes.push(hole)}
  if(handle){
  let hole=new T.Path(),a=w/2-42,b=w/2+42,c=358-y
  hole.moveTo(a,c+18);hole.lineTo(b,c+18);hole.absarc(b,c,18,Math.PI/2,-Math.PI/2,true);hole.lineTo(a,c-18);hole.absarc(a,c,18,-Math.PI/2,-3*Math.PI/2,true);hole.closePath();shape.holes.push(hole)
@@ -63,7 +74,7 @@ function profile(w,h,step,handle,x,y,z,hide){
 }
 for(let i=0;i<2;i++){
 profile(430,394,49,false,0,18,i*318,i)
-profile(312,394,31,true,6+i*424,18,6,i)
+profile(324,394,37,true,6+i*424,18,0,i)
 profile(168,84,0,true,i*436,316,78,i)
 for(let j=0;j<4;j++)panel(6+j*106,106+i*106,42,100,6,165)}
 for(let i=1;i<=3;i++)panel(i*106,6,42,6,312,165)

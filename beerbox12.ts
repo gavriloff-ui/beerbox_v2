@@ -23,12 +23,19 @@ for(let i=0;i<2;i++){
   p("Pad"+i+j+k,i*(L-48),j*(W-36),k*t,48,36,t)
  const side="Long"+i,end="Short"+i,x=i*(L-t),y=i*(W-t)
  p(side,0,y,18,L,t,H+24)
- p(end,x,t,18,t,W-12,H+24)
+ p(end,x,0,18,t,W,H+24)
+ // Alternate ownership of each 6 x 6 corner below the stacking recess.
+ const band=(H+5)/15
+ for(let k=0;k<15;k++)for(let j=0;j<2;j++){
+  const level=18+k*band
+  if(k%2)cut(side,j?L-t:-1,y-1,level,t+1,8,band)
+  else cut(end,x-1,j?W-t:-1,level,8,t+1,band)
+ }
  for(let n=0;n<4;n++)cut(side,3+(n+.5)*pitch-tab/2,y-1,30,tab,8,12)
  for(let n=0;n<3;n++)cut(end,x-1,3+(n+.5)*pitch-tab/2,30,8,tab,12)
  for(let j=0;j<2;j++){
   cut(side,j?L-49:-1,y-1,top-19,50,8,20)
-  cut(end,x-1,j?W-37:5,top-19,8,32,20)
+  cut(end,x-1,j?W-37:-1,top-19,8,38,20)
  }
  const grip="Grip"+i,gx=i?L:-6
  p(grip,gx,W/2-84,top-96,6,168,84)
