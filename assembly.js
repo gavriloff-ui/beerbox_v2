@@ -73,6 +73,43 @@ function positionStep(){
  }
  seams.visible=showGlue.checked&&t<.98
 }
+// One animation loop owns both the motion and the hold between stages.
+let playback='idle',elapsed=0,lastTime=null
+function setPlayback(state){
+ cancelAnimationFrame(frame)
+ playback=state;lastTime=null
+ autoToggle.textContent={idle:'▶ Автосборка',playing:'Ⅱ Пауза',paused:'▶ Продолжить',finished:'▶ Ещё раз'}[state]
+ if(state==='playing')frame=requestAnimationFrame(autoFrame)
+}
+function autoFrame(now){
+ if(playback!=='playing')return
+ if(lastTime!==null)elapsed+=(now-lastTime)*(Number(speed.value)||1)
+ lastTime=now
+ const duration=stage===0?5500:6500
+ if(elapsed>=duration){
+  elapsed=0
+  goStep(stage+1,true)
+  if(stage===stages.length-1){setPlayback('finished');return}
+ }else if(stage){
+  const t=Math.max(0,Math.min(1,(elapsed-2100)/2500))
+  const value=Math.round(100*t*t*(3-2*t))
+  if(Number(travel.value)!==value){travel.value=value;draw()}
+ }
+ frame=requestAnimationFrame(autoFrame)
+}
+function startAuto(){
+ if(!build.visible)buildBtn.click()
+ elapsed=0;goStep(0,true);setPlayback('playing')
+}
+autoStart.onclick=restartAuto.onclick=startAuto
+autoToggle.onclick=()=>{
+ if(playback==='playing')setPlayback('paused')
+ else if(playback==='paused')setPlayback('playing')
+ else startAuto()
+}
+window.addEventListener('visibilitychange',()=>{
+ if(document.hidden&&playback==='playing')setPlayback('paused')
+})
 function animateStep(){
  cancelAnimationFrame(frame)
  travel.value=0;draw()
@@ -90,8 +127,8 @@ function stepCamera(){
  b=stage<=3||stage>=9&&stage<=11?-.74:stage<=5?.75:.38
  zoom=1;draw()
 }
-function goStep(n){
- cancelAnimationFrame(frame)
+function goStep(n,automatic=false){
+ if(!automatic)setPlayback("idle")
  stage=n
  const [title,ids,workOffset,work,join]=stages[n]
  stageMenu.value=n;counter.textContent='ШАГ '+(n+1)+' / '+stages.length;doneBar.value=n+1
@@ -104,23 +141,23 @@ function goStep(n){
  guide.querySelector('.slideRow').hidden=!n||n===12
  guide.querySelector('label').hidden=!n||n===12
  guide.scrollTop=0;glueMap();travel.value=0;stepCamera()
- if(n&&n!==12&&!window.matchMedia('(prefers-reduced-motion: reduce)').matches)animateStep()
+ if(!automatic&&n&&n!==12&&!window.matchMedia('(prefers-reduced-motion: reduce)').matches)animateStep()
 }
 buildBtn.onclick=()=>{
  reset.click();build.visible=true;guide.hidden=false;document.body.classList.add('guided');goStep(0)
 }
 leaveGuide.onclick=()=>{
- cancelAnimationFrame(frame);build.visible=false;guide.hidden=true;document.body.classList.remove('guided');reset.click()
+ setPlayback("idle");build.visible=false;guide.hidden=true;document.body.classList.remove('guided');reset.click()
 }
 prevStage.onclick=()=>goStep(Math.max(0,stage-1))
 nextStage.onclick=()=>stage===12?leaveGuide.click():goStep(stage+1)
 stageMenu.onchange=()=>goStep(Number(stageMenu.value))
-travel.oninput=()=>{cancelAnimationFrame(frame);draw()}
+travel.oninput=()=>{setPlayback("idle");draw()}
 seat.onclick=()=>{travel.value=100;travel.oninput()}
-showGlue.onchange=()=>{if(showGlue.checked){travel.value=0;travel.oninput()}else draw()}
-replay.onclick=animateStep;homeCam.onclick=stepCamera
+showGlue.onchange=()=>{if(playback==='playing'||playback==='paused'){draw();return}if(showGlue.checked){travel.value=0;travel.oninput()}else draw()}
+replay.onclick=()=>{setPlayback("idle");animateStep()};homeCam.onclick=stepCamera
 window.addEventListener('keydown',e=>{
- if(!build.visible||e.target===stageMenu||e.target===travel)return
+ if(!build.visible||e.target===speed||e.target===stageMenu||e.target===travel)return
  if(e.key==='ArrowRight')nextStage.click()
  if(e.key==='ArrowLeft')prevStage.click()
  if(e.key==='Escape')leaveGuide.click()

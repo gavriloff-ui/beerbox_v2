@@ -36,3 +36,34 @@ for(const [w,h] of [[1280,900],[390,844],[900,550]]){
 }
 u.explode.click();u.gridBtn.click();u.reset.click()
 console.log('Assembly checks passed')
+
+for(const rate of [0.5,1,2]){
+ u.speed.value=rate
+ u.autoStart.click()
+ let now=0
+ const tick=ms=>{now+=ms/rate;assert(callback);callback(now)}
+ tick(0)
+ for(let n=0;n<12;n++){
+  assert.equal(Number(u.stageMenu.value),n)
+  if(!n){tick(5500);continue}
+  tick(3350)
+  assert.equal(Number(u.travel.value),50)
+  u.autoToggle.click()
+  assert.equal(callback,null)
+  u.autoToggle.click()
+  tick(30000)
+  assert.equal(Number(u.travel.value),50)
+  tick(1250)
+  assert.equal(Number(u.travel.value),100)
+  tick(1900)
+ }
+ assert.equal(callback,null)
+ assert.equal(Number(u.stageMenu.value),12)
+ assert(u.pieces.every((o,i)=>o.visible&&o.position.equals(u.crates[0].children[i].position)))
+ u.autoToggle.click();tick(0);tick(5500)
+ u.restartAuto.click();tick(0)
+ assert.equal(Number(u.stageMenu.value),0)
+ u.travel.oninput();assert.equal(callback,null)
+ u.autoToggle.click();u.leaveGuide.click();assert.equal(callback,null)
+}
+console.log('Autoplay checks passed')

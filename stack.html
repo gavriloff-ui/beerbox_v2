@@ -22,6 +22,10 @@ body{margin:0;background:radial-gradient(ellipse at 55% 40%,#fffdf7,#e4e0d6);fon
 }
 @media(max-height:520px){#patterns{top:2%;max-height:70vh;overflow:auto}aside{display:none}}
 
+#autoStart{background:#194e40;color:white}
+#guide .playbar{display:flex;align-items:center;gap:6px}
+#guide #speed{width:78px;margin-left:auto;font-size:14px}
+#guide #autoToggle{flex:1}
 #buildBtn{background:#a44d21;color:white}
 body.guided :is(aside,footer,#patterns,#parts){display:none}
 #guide{position:fixed;right:18px;top:50%;transform:translateY(-50%);box-sizing:border-box;width:350px;max-height:94vh;overflow:auto;background:#fffdf7f7;border-radius:20px;padding:20px;box-shadow:0 6px 36px #34281018}
@@ -49,6 +53,7 @@ body.guided :is(aside,footer,#patterns,#parts){display:none}
 <details id="patterns" open><summary id="patternTitle">Вентиляция</summary><div id="choices"></div><button id="face">Вид спереди</button><p id="ventNote"></p></details>
 <section id="guide" hidden aria-label="Пошаговая сборка">
 <header><small id="counter"></small><button id="leaveGuide">Закрыть ×</button></header>
+<div class="playbar"><button class="on" id="autoToggle">▶ Автосборка</button><button id="restartAuto" aria-label="Начать автосборку сначала" title="Сначала">↺</button><select id="speed" aria-label="Скорость автосборки"><option value="0.5">0,5×</option><option selected value="1">1×</option><option value="2">2×</option></select></div>
 <progress id="doneBar"></progress>
 <select id="stageMenu" aria-label="Шаг сборки"></select>
 <div aria-live="polite"><p id="pieceList"></p><p id="workText"></p><p id="joinText"></p></div>
@@ -56,7 +61,7 @@ body.guided :is(aside,footer,#patterns,#parts){display:none}
 <div class="slideRow"><button id="replay">Повторить</button><input id="travel" type="range" min="0" max="100" value="0" aria-label="Ход установки"><button id="seat">На место</button></div>
 <nav><button id="prevStage">← Назад</button><button id="homeCam">Ракурс</button><button id="nextStage" class="on">Далее →</button></nav>
 </section>
-<footer><button id="buildBtn">Сборка по шагам</button><button id="explode">Взрыв-схема</button><button id=cut class=on>В разрезе</button><button id=full>Целиком</button><button id=gridBtn>Решётка</button><button id=lift>Раздвинуть</button><button id=reset>Сброс</button><p>Потяните для вращения · Колесо для масштаба</p></footer>
+<footer><button id="autoStart">▶ Автосборка</button><button id="buildBtn">Сборка по шагам</button><button id="explode">Взрыв-схема</button><button id=cut class=on>В разрезе</button><button id=full>Целиком</button><button id=gridBtn>Решётка</button><button id=lift>Раздвинуть</button><button id=reset>Сброс</button><p>Потяните для вращения · Колесо для масштаба</p></footer>
 <script src="three.min.js"></script><script>
 const T=THREE,S=new T.Scene(),C=new T.OrthographicCamera(-1,1,1,-1,1,6000),R=new T.WebGLRenderer({antialias:true,alpha:true})
 document.body.append(R.domElement);R.setPixelRatio(Math.min(devicePixelRatio,2))
@@ -248,7 +253,7 @@ for(const [key,title] of Object.entries(names)){
 }
 function exploded(on){
  assembly.visible=on;parts.hidden=!on;explode.classList.toggle('on',on);lift.hidden=on
- document.querySelector('aside').innerHTML=on?'<small>V0.5.0 · ФАНЕРА 6 ММ</small><h1>Сборка ящика</h1>Выберите группу деталей':'<small>V0.5.0 · ФАНЕРА 6 ММ</small><h1>24 бутылки по 1 л</h1>442 × 324 × 806 мм в сборе'
+ document.querySelector('aside').innerHTML=on?'<small>V0.6.0 · ФАНЕРА 6 ММ</small><h1>Сборка ящика</h1>Выберите группу деталей':'<small>V0.6.0 · ФАНЕРА 6 ММ</small><h1>24 бутылки по 1 л</h1>442 × 324 × 806 мм в сборе'
 }
 explode.onclick=()=>{
  if(assembly.visible){reset.click();return}
@@ -326,4 +331,5 @@ let initial=3
 try{initial=Number(localStorage.getItem('beerbox.v04.vent')??3)}catch{}
 onresize=draw;view(true);choose(variants[initial]?initial:3)
 if(window.location?.hash==='#assembly')buildBtn.click()
+if(window.location?.hash==='#auto')autoStart.click()
 </script>
