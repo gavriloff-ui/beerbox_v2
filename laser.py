@@ -1,5 +1,6 @@
-"""Generate nominal 1:1 laser paths in mm. Python 3, no dependencies."""
+﻿"""Generate nominal 1:1 laser paths in mm. Python 3, no dependencies."""
 from pathlib import Path
+from math import cos, sin, tau
 
 OUT=Path(__file__).parent/'laser'
 OUT.mkdir(exist_ok=True)
@@ -16,7 +17,19 @@ def floor():
             [(424,318)]+[(430-x,324-y) for x,y in tabbed(4)]+
             [(6,318)]+[(y,324-x) for x,y in tabbed(3)])
 def vents(y):
-    return [(x,y,r,5) for x,r in zip((56,162,268,374),(24,34,34,24))]
+    # Same 40 vertices as motif(3) in stack.html, in part coordinates.
+    grains=[]
+    for center in (56,162,268,374):
+        for sign in (-1,1):
+            angle=sign*.59
+            for offset in (-22,0,22):
+                vertices=[]
+                for i in range(40):
+                    u,v=10*cos(tau*i/40),3.8*sin(tau*i/40)
+                    vertices.append((center+offset+u*cos(angle)-v*sin(angle),
+                                     y+sign*12+u*sin(angle)+v*cos(angle)))
+                grains.append(tuple(vertices))
+    return grains
 def wall(end):
     w,n,step=(324,3,37) if end else (430,4,49)
     side=[(6*((k+end)%2),25*(k+d)) for k in range(15) for d in (0,1)]
@@ -68,6 +81,10 @@ def render(name,W,H,items):
         outside.append(path(poly))
         for hole in holes:
             if isinstance(hole,list):inside.append(path(hole))
+            elif len(hole)==40:
+                pts=[tuple(round(q,4) for q in point(x,y)) for x,y in hole]
+                assert len(set(pts))==40
+                inside.append(('grain',pts))
             elif len(hole)==3:inside.append(('circle',(*point(*hole[:2]),hole[2])))
             else:inside.append(('grip',(*point(*hole[:2]),rot,*(hole[2:] or (42,18)))))
         labels.append(f'<text x="{X+dx/2}" y="{Y+dy/2+5}">{code}</text>')
@@ -116,8 +133,8 @@ for k,title in zip('ABCDEFGHJ',legend):
     rows+=f'<tr><td>{k}<td>{title}<td>{w} × {h}<td>{sum(i[0]==k for i in layout)}'
 page=f"""<!doctype html><meta charset="utf-8"><title>Раскрой · Beerbox 12</title>
 <style>body{{max-width:1080px;margin:3% auto;padding:0 16px;color:#183e39;font:16px/1.5 system-ui}}h1,h2{{line-height:1.15}}table{{border-collapse:collapse;width:100%}}td,th{{padding:5px;text-align:left;border-bottom:1px solid #ddd}}section{{display:grid;grid-template-columns:1fr 1fr;gap:24px}}a{{color:#126454}}@media(max-width:750px){{section{{display:block}}}}</style>
-<h1>Раскрой одного ящика · 12 × 1 л · v0.2.0</h1>
-<p>Фанера 6 мм · Лист 1500 × 1000 мм · 33 детали · Все размеры в мм</p>
+<h1>Раскрой одного ящика · 12 × 1 л · «Колос» · v0.4.0</h1>
+<p>Фанера 6 мм · Лист 1500 × 1000 мм · 33 детали · 144 зерна · Все размеры в мм</p>
 <p>Карта для просмотра. Для резки выберите один файл —
 <a href="beerbox12-1500x1000.svg" download>SVG</a> или <a href="beerbox12-1500x1000.dxf" download>DXF</a>. Контуры номинальные, без компенсации реза, рамки и подписей.</p>
 {sheet}
@@ -135,14 +152,14 @@ page=f"""<!doctype html><meta charset="utf-8"><title>Раскрой · Beerbox 1
 <li>Проверьте в программе станка порядок обработки — сначала внутренние контуры, затем внешние. Перед склейкой соберите ящик насухо. Нагрузочная способность не испытана.</li></ol>"""
 (OUT/'map.html').write_text(page,encoding='utf-8')
 import xml.etree.ElementTree as ET
-for name,count in [('beerbox12-1500x1000',95),('fit-test',18)]:
+for name,count in [('beerbox12-1500x1000',215),('fit-test',18)]:
     svg=list(ET.parse(OUT/(name+'.svg')).getroot()[0])
     data=(OUT/(name+'.dxf')).read_text().splitlines()
     assert len(svg)==count==data.count('LWPOLYLINE')+data.count('CIRCLE')
     assert len({ET.tostring(e).strip() for e in svg})==count
     assert data.count('CIRCLE')==0
-    assert sum(e.get('d','').count('A5 ') for e in svg)==(48 if count==95 else 0)
-    assert sum(e.get('d','').count('A18') for e in svg)==(8 if count==95 else 0)
+    assert sum(e.get('d','').count('L')==39 for e in svg)==(144 if count==215 else 0)
+    assert sum(e.get('d','').count('A18') for e in svg)==(8 if count==215 else 0)
 assert len(layout)==33
 def area(p):
     return abs(sum(x*v-u*y for (x,y),(u,v) in zip(p,p[1:]+p[:1])))/2
@@ -164,7 +181,5 @@ def face(p,color):
 face(parts['A'][0],'#edc48b')
 for h in parts['A'][1]:
     if isinstance(h,list):face(h,'#cc9b65')
-    else:
-        x,y,a,r=h
-        front.append(f'<rect x="{x-a-r}" y="{394-y-r}" width="{2*(a+r)}" height="{2*r}" rx="{r}" fill="#392c23"/>')
+    else:face([(round(x,3),round(y,3)) for x,y in h],'#392c23')
 (OUT.parent/'front.svg').write_text(''.join(front)+'</g></svg>',encoding='ascii')

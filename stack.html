@@ -1,4 +1,4 @@
-<!doctype html><meta charset=utf-8><meta name="viewport" content="width=device-width,initial-scale=1"><title>Бугель · 24 бутылки</title>
+﻿<!doctype html><meta charset=utf-8><meta name="viewport" content="width=device-width,initial-scale=1"><title>Бугель · 24 бутылки</title>
 <style>
 body{margin:0;background:radial-gradient(ellipse at 55% 40%,#fffdf7,#e4e0d6);font:15px system-ui;color:#213b33}canvas{display:block;touch-action:none;cursor:grab}aside{position:absolute;top:5%;left:4%;pointer-events:none}h1{font-size:clamp(21px,3vw,42px);letter-spacing:-.05em;margin:6px 0}small{letter-spacing:.14em;font-weight:700}footer{position:absolute;bottom:2%;left:50%;transform:translateX(-50%);width:max-content;max-width:96%;text-align:center}button{border:none;background:white;color:inherit;padding:11px 15px;border-radius:20px;cursor:pointer;font:inherit;margin:2px}button.on{background:#194e40;color:white}p{margin:6px 0;font-size:13px} @media(max-width:650px){aside{top:2%}button{font-size:12px;padding:8px}p{font-size:11px}}
 
@@ -217,7 +217,7 @@ for(const [key,title] of Object.entries(names)){
 }
 function exploded(on){
  assembly.visible=on;parts.hidden=!on;explode.classList.toggle('on',on);lift.hidden=on
- document.querySelector('aside').innerHTML=on?'<small>V0.3.0 · ФАНЕРА 6 ММ</small><h1>Сборка ящика</h1>Выберите группу деталей':'<small>V0.3.0 · ФАНЕРА 6 ММ</small><h1>24 бутылки по 1 л</h1>442 × 324 × 806 мм в сборе'
+ document.querySelector('aside').innerHTML=on?'<small>V0.4.0 · ФАНЕРА 6 ММ</small><h1>Сборка ящика</h1>Выберите группу деталей':'<small>V0.4.0 · ФАНЕРА 6 ММ</small><h1>24 бутылки по 1 л</h1>442 × 324 × 806 мм в сборе'
 }
 explode.onclick=()=>{
  if(assembly.visible){reset.click();return}
@@ -269,8 +269,8 @@ function choose(id){
   btn.classList.toggle('on',i===id);btn.setAttribute('aria-pressed',String(i===id))
  })
  patternTitle.textContent='Вентиляция · '+(id+1)+'/6'
- ventNote.textContent=id?'Эскиз · раскрой пока для «Линий»':'Этот рисунок в SVG и DXF'
- try{localStorage.setItem('beerbox.vent',String(id))}catch{}
+ ventNote.textContent=id!==3?'Эскиз · раскрой для «Колоса»':'Этот рисунок в SVG и DXF'
+ try{localStorage.setItem('beerbox.v04.vent',String(id))}catch{}
  draw()
 }
 variants.forEach((name,i)=>{
@@ -282,7 +282,7 @@ variants.forEach((name,i)=>{
 face.onclick=()=>{a=0;b=0;zoom=1;view(true);if(innerWidth<760)patterns.open=false}
 window.addEventListener('keydown',e=>{if(!e.ctrlKey&&!e.metaKey&&!e.altKey&&/^[1-6]$/.test(e.key))choose(Number(e.key)-1)})
 patterns.open=innerWidth>=760
-let initial=0
-try{initial=Number(localStorage.getItem('beerbox.vent'))}catch{}
-onresize=draw;view(true);choose(variants[initial]?initial:0)
+let initial=3
+try{initial=Number(localStorage.getItem('beerbox.v04.vent')??3)}catch{}
+onresize=draw;view(true);choose(variants[initial]?initial:3)
 </script>
