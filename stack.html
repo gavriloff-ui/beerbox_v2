@@ -26,6 +26,13 @@ lathe([[0,329],[15,329],[15,334],[12,337],[12,348],[10,350],[0,350]],white)
 function metal(pts){mesh(bottle,new T.TubeGeometry(new T.CatmullRomCurve3(pts.map(p=>new T.Vector3(...p))),24,1.65,7,false),wire)}
 for(let k of [-1,1])metal([[k*10,343,0],[k*22,341,0],[k*25,308,6],[k*24,299,14],[k*21,300,18]])
 metal([[-20,315,0],[-24,309,9],[-21,299,19],[-14,282,24],[14,282,24],[21,299,19],[24,309,9],[20,315,0]])
+function vents(shape,levels){
+ for(const x of [32,138,292,398])for(const y of levels){
+  const hole=new T.Path()
+  hole.absarc(x,y,11,0,Math.PI*2,true)
+  shape.holes.push(hole)
+ }
+}
 const walls=[],crates=[],rack=add(S,new T.Group(),-215,0,-162)
 rack.visible=false
 for(let n=0;n<2;n++){
@@ -69,6 +76,7 @@ function profile(w,h,step,handle,x,y,z,hide){
   const u=j*106,slot=new T.Path()
   slot.moveTo(u,v);slot.lineTo(u,v+30);slot.lineTo(u+6,v+30);slot.lineTo(u+6,v);slot.closePath();shape.holes.push(slot)
  }
+ if(step&&!handle)vents(shape,[84,h-65])
  if(handle){
  let hole=new T.Path(),a=w/2-42,b=w/2+42,c=358-y
  hole.moveTo(a,c+18);hole.lineTo(b,c+18);hole.absarc(b,c,18,Math.PI/2,-Math.PI/2,true);hole.lineTo(a,c-18);hole.absarc(a,c,18,-Math.PI/2,-3*Math.PI/2,true);hole.closePath();shape.holes.push(hole)
@@ -101,6 +109,7 @@ for(const along of [true,false]){
   shape.lineTo(6,v+30);shape.lineTo(0,v+30);shape.lineTo(0,v);shape.lineTo(6,v)
  }
  shape.closePath()
+ if(along)vents(shape,[60])
  const geo=new T.ExtrudeGeometry(shape,{depth:6,bevelEnabled:false})
  if(!along)geo.rotateY(-Math.PI/2)
  for(let j=1;j<=(along?2:3);j++){

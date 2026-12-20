@@ -67,4 +67,13 @@ for(const along of [true,false]){
   for(let j=1;j<=(along?3:2);j++)notch(j*pitch,along?124.5:41,t,83.5)
  }
 }
+// Cross ventilation through the four lanes, above and below the divider tops.
+const ventOffset=Math.min(24,cell/2-22)
+for(let j=0;j<4;j++){
+ const u=3+(j+.5)*pitch+(j<2?-1:1)*ventOffset
+ for(let i=0;i<2;i++){
+  for(const z of [102,top-65])solid.cylinder({operation:"cut",targets:["Long"+i],base:[u,i*(W-t)-1,z],axis:[0,1,0],radius:11,height:8})
+  solid.cylinder({operation:"cut",targets:["Row"+(i+1)],base:[u,(i+1)*pitch-1,102],axis:[0,1,0],radius:11,height:8})
+ }
+}
 expect({bodies:33})
