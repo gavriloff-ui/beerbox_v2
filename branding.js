@@ -5,23 +5,106 @@ if(typeof Image!=='undefined') (()=>{
   [1060,53,420,426,'Клеймо'],[47,561,388,438,'Вензель'],
   [460,545,517,458,'Хмель'],[925,677,594,155,'Чертёж']
  ]
- const settings=[0,1].map(()=>({id:-1,size:85,x:0,y:0}))
- let active=0,previous,firstVisit=true
+ const key='beerbox.engraving.v8'
+ const defaults=()=>({id:-1,size:85,x:0,y:0,text:''})
+ const settings=[defaults(),defaults()]
+ let active=0,previous
  const plane=new T.PlaneGeometry(1,1)
  function ink(canvas){
   const map=new T.CanvasTexture(canvas)
   map.anisotropy=Math.min(8,R.capabilities.getMaxAnisotropy())
   return new T.MeshBasicMaterial({map,transparent:true,depthWrite:false})
  }
- const numbers=crates.map((_,i)=>{
-  const c=document.createElement('canvas')
-  c.width=480;c.height=100
-  const ctx=c.getContext('2d')
-  ctx.fillStyle='#552a10';ctx.font='bold 86px monospace';ctx.textAlign='center'
-  ctx.fillText('№ 00'+(i+1),240,82)
-  return ink(c)
- })
+ function restore(){
+  try{
+   const data=JSON.parse(localStorage.getItem(key))
+   if(!data)return
+   for(const i of [0,1]){
+    const s=data.settings[i]
+    if(!s)continue
+    for(const [k,min,max] of [['id',-1,5],['size',20,100],['x',-100,100],['y',-100,100]]){
+     if(Number.isInteger(s[k])&&s[k]>=min&&s[k]<=max)settings[i][k]=s[k]
+    }
+    if(typeof s.text==='string')settings[i].text=s.text.slice(0,48)
+   }
+   serialB.checked=data.serial===true
+   if(Number.isInteger(data.burn))burn.value=data.burn
+   active=data.active===1?1:0
+  }catch{}
+ }
+ function save(){
+  try{
+   localStorage.setItem(key,JSON.stringify({settings,serial:serialB.checked,burn:+burn.value,active}))
+   saveNote.textContent='Сохранено в этом браузере'
+  }catch{saveNote.textContent='Хранение отключено. Изменения действуют до перезагрузки.'}
+ }
+ // Shared paths for the canvas and SVG. Units are millimetres, origin at panel top left.
+ function lettering(text,x,y,maxWidth,em){
+  const glyphs=Array.from(text,ch=>engravingGlyphs[ch]||engravingGlyphs['?'])
+  const width=glyphs.reduce((sum,g)=>sum+g[0],0)
+  const k=Math.min(em/2048,maxWidth/width)
+  let left=x-width*k/2
+  return glyphs.map(([advance,path])=>{
+   const item={path,left,base:y+650*k,k}
+   left+=advance*k
+   return item
+  })
+ }
+ function layout(i,n){
+  const s=settings[i],width=i?324:430,W=width-36
+  const text=s.text.trim(),paths=[]
+  let low=171,high=i?291:299,logo=null
+  if(serialB.checked){
+   paths.push(...lettering('№ 00'+(n+1),width/2,394-178,60,12))
+   low=190
+  }
+  if(text){
+   const center=s.id<0?(low+high)/2:low+12
+   paths.push(...lettering(text,width/2,394-center,W-6,16))
+   low+=26
+  }
+  if(s.id>=0){
+   const ratio=crops[s.id][2]/crops[s.id][3]
+   const h=Math.min(high-low,W/ratio)*s.size/100,w=h*ratio
+   const dx=(W-w)*s.x/200,dy=(high-low-h)*s.y/200
+   logo={w,h,dx,dy,x:(width-w)/2+dx,y:394-(low+high+h)/2-dy}
+  }
+  return {paths,width,logo}
+ }
  const materials=[]
+ function paint(face,paths){
+  face.label.visible=paths.length>0
+  const stamp=JSON.stringify(paths)
+  if(!paths.length||face.stamp===stamp)return
+  face.stamp=stamp
+  const map=face.label.material.map,c=map.image,ctx=c.getContext('2d')
+  ctx.clearRect(0,0,c.width,c.height)
+  ctx.fillStyle='#321707'
+  for(const {path,left,base,k} of paths){
+   ctx.setTransform(4*k,0,0,-4*k,left*4,(base-90)*4)
+   ctx.fill(new Path2D(path))
+  }
+  ctx.resetTransform()
+  map.needsUpdate=true
+ }
+ function download(){
+  const n=+boxNumber.value,{paths,width,logo}=layout(active,n)
+  const parts=['<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="'+width+'mm" height="394mm" viewBox="0 0 '+width+' 394">']
+  if(logo){
+   const {x,y,w,h}=logo
+   const img=materials[settings[active].id].map.image.toDataURL()
+   parts.push(`<image x="${x}" y="${y}" width="${w}" height="${h}" xlink:href="${img}"/>`)
+  }
+  for(const {path,left,base,k} of paths){
+   if(path)parts.push(`<path transform="translate(${left} ${base}) scale(${k} ${-k})" d="${path}"/>`)
+  }
+  parts.push('</svg>')
+  const link=document.createElement('a')
+  link.download='beerbox-'+(active?'end':'side')+'-00'+(n+1)+'.svg'
+  link.href=URL.createObjectURL(new Blob([parts.join('\n')],{type:'image/svg+xml'}))
+  link.click()
+  setTimeout(()=>URL.revokeObjectURL(link.href),30000)
+ }
  // Local horizontal axis is reversed on the rear and right-hand faces.
  function place(face,obj,x,y,w,h){
   const {handle,side}=face
@@ -31,24 +114,33 @@ if(typeof Image!=='undefined') (()=>{
   obj.scale.set(w,h,1)
  }
  function update(){
+  const opacity=+burn.value/100
+  burnOut.value=burn.value+'%'
   for(const face of surfaces){
-   const {handle,logo,serial}=face,s=settings[+handle]
-   serial.visible=serialB.checked
-   logo.visible=s.id>=0
+   const {handle,logo,n}=face,i=+handle
+   const plan=layout(i,n)
+   paint(face,plan.paths)
+   face.label.material.opacity=opacity
+   logo.visible=!!plan.logo
    if(!logo.visible)continue
-   logo.material=materials[s.id]
-   const ratio=crops[s.id][2]/crops[s.id][3]
-   // Millimetres above the panel base, clear of joints, slots and vents.
-   const W=handle?288:394,low=serial.visible?190:171,high=handle?291:299
-   const h=Math.min(high-low,W/ratio)*s.size/100,w=h*ratio
-   const dx=(W-w)*s.x/200,dy=(high-low-h)*s.y/200
-   place(face,logo,dx,(low+high)/2+dy,w,h)
-   if(+handle===active){
+   const {w,h,dx,dy,y}=plan.logo
+   logo.material=materials[settings[i].id]
+   logo.material.opacity=opacity
+   place(face,logo,dx,394-y-h/2,w,h)
+   if(i===active){
     sizeOut.value=Math.round(w)+' мм'
     xOut.value=Math.round(dx)+' мм';yOut.value=Math.round(dy)+' мм'
    }
   }
   const s=settings[active]
+  if(dedication.value!==s.text)dedication.value=s.text
+  const unsupported=Array.from(s.text).some(ch=>!engravingGlyphs[ch])
+  const empty=!s.text.trim()&&s.id<0&&!serialB.checked
+  exportB.disabled=empty||unsupported
+  exportNote.textContent=unsupported?'Замените неподдерживаемые символы (показаны знаком ?).':
+   empty?'Выберите знак, введите надпись или включите номер.':
+   (active?'324':'430')+' × 394 мм · '+(s.id<0?'Контуры без шрифтов':'Знак в PNG, текст в контурах')
+  save()
   for(const [i,btn] of [...marks.children].entries()){
    btn.classList.toggle('on',i===s.id);btn.setAttribute('aria-pressed',i===s.id)
   }
@@ -79,7 +171,7 @@ if(typeof Image!=='undefined') (()=>{
    const pixels=ctx.getImageData(0,0,w,h),d=pixels.data
    for(let i=0;i<d.length;i+=4){
     d[i+3]=Math.max(0,240-d[i])*255/240
-    d[i]=78;d[i+1]=39;d[i+2]=13
+    d[i]=50;d[i+1]=23;d[i+2]=7
    }
    ctx.putImageData(pixels,0,0)
    materials.push(ink(c))
@@ -89,10 +181,14 @@ if(typeof Image!=='undefined') (()=>{
   })
   for(const f of surfaces){
    f.logo=mesh(f.o,plane,materials[0],0,0,0)
-   f.serial=mesh(f.o,plane,numbers[f.n],0,0,0)
-   place(f,f.serial,0,178,58,12)
-   f.logo.visible=f.serial.visible=false
+   const canvas=document.createElement('canvas'),width=f.handle?324:430
+   canvas.width=width*4;canvas.height=140*4
+   f.label=mesh(f.o,plane,ink(canvas),0,0,0)
+   place(f,f.label,0,234,width,140)
+   f.logo.visible=f.label.visible=false
   }
+  restore()
+  update()
   ready=true
   brandBtn.onclick=openPanel
   if(brandWait.open){
@@ -105,7 +201,6 @@ if(typeof Image!=='undefined') (()=>{
  function openPanel(){
   previous=[a,b,zoom]
   view(true);brandPanel.hidden=false;document.body.classList.add('branding')
-  if(firstVisit){settings[active].id=0;firstVisit=false}
   front();update()
  }
  brandClose.onclick=close
@@ -114,11 +209,14 @@ if(typeof Image!=='undefined') (()=>{
  straight.onclick=front
  angleB.onclick=()=>{a=.77;b=.21;zoom=.79;draw()}
  blank.onclick=()=>select(-1)
- clearB.onclick=()=>{settings.forEach(s=>s.id=-1);serialB.checked=false;update()}
+ clearB.onclick=()=>{settings.forEach(s=>Object.assign(s,defaults()));burn.value=80;serialB.checked=false;update()}
+ dedication.oninput=()=>{settings[active].text=dedication.value;update()}
+ burn.oninput=update
+ exportB.onclick=download
  serialB.onchange=update
  window.addEventListener('keydown',e=>{
   if(!ready||brandPanel.hidden||e.ctrlKey||e.altKey||e.metaKey)return
-  if(/^[1-6]$/.test(e.key))select(+e.key-1)
+  if(e.target!==dedication&&/^[1-6]$/.test(e.key))select(+e.key-1)
   if(e.key==='Escape')close()
  })
  function loadEmbedded(){

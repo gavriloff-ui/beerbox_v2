@@ -70,17 +70,28 @@ body.branding :is(#patterns,footer,aside),body.guided #brandPanel{display:none}
 #brandWait{border:0;border-radius:16px;background:#fffcf6;color:#194e40;padding:20px;max-width:min(310px,80vw)}
 #brandWait::backdrop{background:#18352c55}
 #brandWait p{font-size:15px;margin:0 0 14px}
+#brandPanel input[type=text],#brandPanel select{border:1px solid #d5ccba;border-radius:8px;background:white;padding:7px;color:inherit;font:inherit;min-width:0}
+#dedication{flex:1}
+#brandPanel .exportRow{border-top:1px solid #ddd6c9;padding-top:10px;margin-top:10px}
+#brandPanel button:disabled{opacity:.45;cursor:default}
+#saveNote,#exportNote{font-size:11px;line-height:1.35}
+#brandPanel{max-height:86vh}
+@media(max-width:820px){#brandPanel{max-height:48vh}#brandPanel input[type=text]{font-size:16px}}
 </style>
 <section hidden id="brandPanel" aria-label="Брендирование">
-<header><small>ЗАМЫСЕЛЪ · 0.7.1</small><button id="brandClose">Готово ×</button></header>
+<header><small>ЗАМЫСЕЛЪ · 0.8.0</small><button id="brandClose">Готово ×</button></header>
 <nav><button id="longBtn">Длинные стенки</button><button id="endBtn">Торцы</button></nav>
 <div id="marks"></div>
 <nav><button id="blank">Без знака</button><button id="straight">Прямой вид</button></nav>
 <label>Размер<input type="range" id="sizeB" min="20" max="100"><output id="sizeOut"></output></label>
 <label>По X<input type="range" id="offsetX" min="-100" max="100"><output id="xOut"></output></label>
 <label>По Y<input type="range" id="offsetY" min="-100" max="100"><output id="yOut"></output></label>
+<label>Надпись<input id="dedication" type="text" maxlength="48" placeholder="Например, Для Ивана"></label>
+<label>Обжиг<input type="range" id="burn" min="10" max="100" value="80"><output id="burnOut"></output></label>
 <label><span><input id="serialB" type="checkbox"> Серийный номер</span><span>№ 001 / 002</span></label>
 <nav><button id="angleB">Общий вид</button><button id="clearB">Убрать всё</button></nav>
+<nav class="exportRow"><select id="boxNumber" aria-label="Ящик для экспорта"><option value="1">Верхний · 002</option><option value="0">Нижний · 001</option></select><button id="exportB" class="on">SVG 1:1 ↓</button></nav>
+<p id="exportNote"></p><p id="saveNote" role="status"></p>
 </section>
 <aside><small>ФАНЕРА 6 ММ　 /　 2 × 12</small><h1>24 бутылки по 1 л</h1>442 × 324 × 806 мм в сборе</aside>
 <section id="parts" hidden><label>Разнос деталей <input id="spread" type="range" min="0" max="100" value="85"></label><details open><summary>Состав · 33 детали</summary><div id="catalog"></div></details></section>
@@ -116,7 +127,7 @@ if(typeof Image!=='undefined'){
  brandRetry.onclick=()=>location.reload()
 }
 </script>
-<script src="three.min.js"></script><script>
+<script src="branding/glyphs.js"></script><script src="three.min.js"></script><script>
 const T=THREE,S=new T.Scene(),C=new T.OrthographicCamera(-1,1,1,-1,1,6000),R=new T.WebGLRenderer({antialias:true,alpha:true})
 document.body.append(R.domElement);R.setPixelRatio(Math.min(devicePixelRatio,2))
 const mat=(color,opts={})=>new T.MeshStandardMaterial({color,...opts})
@@ -127,8 +138,24 @@ add(S,new T.DirectionalLight(0xfff2d9,2.1),-520,900,450)
 add(S,new T.DirectionalLight(0xfffaff,1.3),400,300,-550)
 let cv=document.createElement('canvas');cv.width=1024;cv.height=512
 let ctx=cv.getContext('2d');ctx.fillStyle='#edc48b';ctx.fillRect(0,0,1024,512)
-for(let i=0;i<3300;i++){let y=Math.random()*512,x=Math.random()*1500-500;ctx.strokeStyle=i%2?'#9c572413':'#ffffee22';ctx.beginPath();for(let j=0;j<600;j+=10)ctx.lineTo(x+j,y+3*Math.sin((x+j)/110+y/40)+Math.random());ctx.stroke()}
+// ExtrudeGeometry supplies UVs in millimetres. Mirror the veneer at tile edges.
+let seed=71
+function grainRand(){seed=seed*16807%2147483647;return seed/2147483647}
+for(let i=0;i<5200;i++){
+ const y=grainRand()*530-9,x=grainRand()*1450-430
+ ctx.strokeStyle=i%3?'#83431b0c':'#fffde626'
+ ctx.lineWidth=.25+grainRand()*1.25
+ ctx.beginPath()
+ for(let u=x;u<x+430;u+=6){
+  const ring=Math.exp(-((u-360)**2/22500+(y-210)**2/1900))
+  ctx.lineTo(u,y+4*Math.sin(u/117+y/55)+(y-210)*ring+grainRand()*.7)
+ }
+ ctx.stroke()
+}
 let tex=new T.CanvasTexture(cv);tex.colorSpace=T.SRGBColorSpace
+tex.wrapS=tex.wrapT=T.MirroredRepeatWrapping
+tex.repeat.set(1/500,1/250)
+tex.anisotropy=4
 const wood=mat(0xffffff,{map:tex}),edge=new T.LineBasicMaterial({color:0x905e36}),glass=mat(0x48200b,{roughness:.19}),white=mat(0xfff9e9),seal=mat(0xd23a18),wire=mat(0xabb4b6,{metalness:.32,roughness:.3})
 const bottle=new T.Group()
 function lathe(points,m){mesh(bottle,new T.LatheGeometry(points.map(v=>new T.Vector2(...v)),48),m)}
@@ -308,7 +335,7 @@ for(const [key,title] of Object.entries(names)){
 }
 function exploded(on){
  assembly.visible=on;parts.hidden=!on;explode.classList.toggle('on',on);lift.hidden=on
- document.querySelector('aside').innerHTML=on?'<small>V0.7.1 · ФАНЕРА 6 ММ</small><h1>Сборка ящика</h1>Выберите группу деталей':'<small>V0.7.1 · ФАНЕРА 6 ММ</small><h1>24 бутылки по 1 л</h1>442 × 324 × 806 мм в сборе'
+ document.querySelector('aside').innerHTML=on?'<small>V0.8.0 · ФАНЕРА 6 ММ</small><h1>Сборка ящика</h1>Выберите группу деталей':'<small>V0.8.0 · ФАНЕРА 6 ММ</small><h1>24 бутылки по 1 л</h1>442 × 324 × 806 мм в сборе'
 }
 explode.onclick=()=>{
  if(assembly.visible){reset.click();return}
@@ -398,7 +425,7 @@ if(window.location?.hash==='#auto')autoStart.click()
 <script>
 if(typeof Image!=='undefined'){
  const script=document.createElement('script')
- script.src='branding.js?v=071'
+ script.src='branding.js?v=080'
  script.onerror=brandError
  script.onload=()=>{if(!window.brandStarted)brandError()}
  document.head.append(script)
