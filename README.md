@@ -1,10 +1,16 @@
 # Beerbox v2
 
+**[Открыть 3D-примерку «ЗАМЫСЕЛЪ»](https://raw.githack.com/gavriloff-ui/beerbox_v2/main/stack.html#branding)** · [Весь ящик](https://raw.githack.com/gavriloff-ui/beerbox_v2/main/stack.html) · [Автосборка](https://raw.githack.com/gavriloff-ui/beerbox_v2/main/stack.html#auto)
+
+Для просмотра без скачивания используется RawGitHack. При первом открытии нажмите **Open the page**. Для вращения модели нужен WebGL.
+
+[![Ящик с логотипами 05 и 03 — открыть примерку](branding/preview.png)](https://raw.githack.com/gavriloff-ui/beerbox_v2/main/stack.html#branding)
+
 [Версии и файлы для скачивания](https://github.com/gavriloff-ui/beerbox_v2/releases) · [История коммитов](https://github.com/gavriloff-ui/beerbox_v2/commits/main) · [ЗАМЫСЕЛЪ — шесть эскизов логотипа](branding/README.md)
 
 ## Брендирование · v0.7.0
 
-Распакуйте проект целиком и откройте [stack.html](stack.html). Нажмите «Брендирование» или добавьте `#branding` к адресу страницы. Для просмотра нужны three.min.js, assembly.js, branding.js и branding/sheet.js с сохранением структуры папок.
+Для работы офлайн распакуйте проект целиком и откройте [stack.html](stack.html). Нажмите «Брендирование» или добавьте `#branding` к адресу страницы. Для просмотра нужны three.min.js, assembly.js, branding.js и branding/sheet.js с сохранением структуры папок.
 
 Выберите длинные стенки или торцы. Для каждой пары отдельно задайте знак кнопками 1–6, ширину и смещение в миллиметрах. Переключение эскизов сохраняет ракурс. «Общий вид» показывает обе стороны под углом. Номера 001 и 002 относятся к нижнему и верхнему ящикам. При включении номера область знака уменьшается.
 
