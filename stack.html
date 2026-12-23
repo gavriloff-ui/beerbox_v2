@@ -47,7 +47,38 @@ body.guided :is(aside,footer,#patterns,#parts){display:none}
  #guide p{font-size:13px;margin:5px 0}#guide button{font-size:12px;padding:6px 10px}
  #guide select{font-size:14px;margin:4px 0}#guide nav{margin-top:4px}
 }
+
+#brandPanel{position:fixed;right:2%;top:4%;width:270px;padding:16px;background:#fffcf6fa;border-radius:18px;box-shadow:0 6px 30px #49310c22;font-size:13px;max-height:74vh;overflow:auto;accent-color:#194e40}
+#brandPanel header,#brandPanel label,#brandPanel nav{display:flex;align-items:center;justify-content:space-between;gap:6px}
+#brandPanel button{padding:7px 10px;margin:0;font-size:12px}
+#brandPanel nav button{flex:1}
+#brandPanel label{margin:8px 0}
+#brandPanel input[type=range]{width:49%}
+#brandPanel output{min-width:50px;text-align:right;font-variant-numeric:tabular-nums}
+#marks{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin:10px 0}
+#marks button{border:1px solid #ded9cd;border-radius:9px;padding:4px}
+#marks canvas{width:100%;height:44px;object-fit:contain;cursor:pointer}
+#marks .on canvas{filter:brightness(0) invert(1)}
+body.branding :is(#patterns,footer,aside),body.guided #brandPanel{display:none}
+@media(max-width:820px){
+ #brandPanel{top:auto;bottom:0;right:0;width:100%;box-sizing:border-box;max-height:48vh;padding:9px 14px;border-radius:18px 18px 0 0}
+ #marks{grid-template-columns:repeat(6,1fr);margin:6px 0}
+ #marks canvas{height:30px}
+ #brandPanel label{margin:4px 0}
+ body.branding aside{display:none}
+}
 </style>
+<section hidden id="brandPanel" aria-label="Брендирование">
+<header><small>ЗАМЫСЕЛЪ · 0.7.0</small><button id="brandClose">Готово ×</button></header>
+<nav><button id="longBtn">Длинные стенки</button><button id="endBtn">Торцы</button></nav>
+<div id="marks"></div>
+<nav><button id="blank">Без знака</button><button id="straight">Прямой вид</button></nav>
+<label>Размер<input type="range" id="sizeB" min="20" max="100"><output id="sizeOut"></output></label>
+<label>По X<input type="range" id="offsetX" min="-100" max="100"><output id="xOut"></output></label>
+<label>По Y<input type="range" id="offsetY" min="-100" max="100"><output id="yOut"></output></label>
+<label><span><input id="serialB" type="checkbox"> Серийный номер</span><span>№ 001 / 002</span></label>
+<nav><button id="angleB">Общий вид</button><button id="clearB">Убрать всё</button></nav>
+</section>
 <aside><small>ФАНЕРА 6 ММ　 /　 2 × 12</small><h1>24 бутылки по 1 л</h1>442 × 324 × 806 мм в сборе</aside>
 <section id="parts" hidden><label>Разнос деталей <input id="spread" type="range" min="0" max="100" value="85"></label><details open><summary>Состав · 33 детали</summary><div id="catalog"></div></details></section>
 <details id="patterns" open><summary id="patternTitle">Вентиляция</summary><div id="choices"></div><button id="face">Вид спереди</button><p id="ventNote"></p></details>
@@ -61,7 +92,7 @@ body.guided :is(aside,footer,#patterns,#parts){display:none}
 <div class="slideRow"><button id="replay">Повторить</button><input id="travel" type="range" min="0" max="100" value="0" aria-label="Ход установки"><button id="seat">На место</button></div>
 <nav><button id="prevStage">← Назад</button><button id="homeCam">Ракурс</button><button id="nextStage" class="on">Далее →</button></nav>
 </section>
-<footer><button id="autoStart">▶ Автосборка</button><button id="buildBtn">Сборка по шагам</button><button id="explode">Взрыв-схема</button><button id=cut class=on>В разрезе</button><button id=full>Целиком</button><button id=gridBtn>Решётка</button><button id=lift>Раздвинуть</button><button id=reset>Сброс</button><p>Потяните для вращения · Колесо для масштаба</p></footer>
+<footer><button id="brandBtn">Брендирование</button><button id="autoStart">▶ Автосборка</button><button id="buildBtn">Сборка по шагам</button><button id="explode">Взрыв-схема</button><button id=cut class=on>В разрезе</button><button id=full>Целиком</button><button id=gridBtn>Решётка</button><button id=lift>Раздвинуть</button><button id=reset>Сброс</button><p>Потяните для вращения · Колесо для масштаба</p></footer>
 <script src="three.min.js"></script><script>
 const T=THREE,S=new T.Scene(),C=new T.OrthographicCamera(-1,1,1,-1,1,6000),R=new T.WebGLRenderer({antialias:true,alpha:true})
 document.body.append(R.domElement);R.setPixelRatio(Math.min(devicePixelRatio,2))
@@ -129,7 +160,7 @@ function vents(shape,levels,id=0){
   hole.closePath();shape.holes.push(hole)
  }
 }
-const walls=[],crates=[],rack=add(S,new T.Group(),-215,0,-162)
+const surfaces=[],walls=[],crates=[],rack=add(S,new T.Group(),-215,0,-162)
 rack.visible=false
 for(let n=0;n<2;n++){
 let g=add(S,new T.Group(),-215,n*394,-162);crates.push(g)
@@ -181,6 +212,7 @@ function profile(w,h,step,handle,x,y,z,hide){
  if(step&&!handle)geo.userData.vent=2
  if(handle)geo.rotateY(-Math.PI/2)
  let o=mesh(g,geo,wood,x,y,z);add(o,new T.LineSegments(new T.EdgesGeometry(geo,20),edge));if(hide)walls.push(o)
+ if(step)surfaces.push({o,handle,side:hide?1:-1,n})
 }
 for(let i=0;i<2;i++){
 profile(430,394,49,false,0,18,i*318,i)
@@ -253,7 +285,7 @@ for(const [key,title] of Object.entries(names)){
 }
 function exploded(on){
  assembly.visible=on;parts.hidden=!on;explode.classList.toggle('on',on);lift.hidden=on
- document.querySelector('aside').innerHTML=on?'<small>V0.6.1 · ФАНЕРА 6 ММ</small><h1>Сборка ящика</h1>Выберите группу деталей':'<small>V0.6.1 · ФАНЕРА 6 ММ</small><h1>24 бутылки по 1 л</h1>442 × 324 × 806 мм в сборе'
+ document.querySelector('aside').innerHTML=on?'<small>V0.7.0 · ФАНЕРА 6 ММ</small><h1>Сборка ящика</h1>Выберите группу деталей':'<small>V0.7.0 · ФАНЕРА 6 ММ</small><h1>24 бутылки по 1 л</h1>442 × 324 × 806 мм в сборе'
 }
 explode.onclick=()=>{
  if(assembly.visible){reset.click();return}
@@ -274,6 +306,11 @@ if(assembly.visible){
  H=Math.max(1820,(innerWidth>850?2100:1580)/ratio)/zoom
 }
 let shiftX=0,shiftY=0
+if(brandPanel.hidden===false){
+ const phone=innerWidth<=820, side=phone?0:brandPanel.offsetWidth+40, bottom=phone?brandPanel.offsetHeight:0
+ H=innerHeight*Math.max(560/(innerWidth-side),530/(innerHeight-bottom))/zoom
+ shiftX=side*H/innerHeight/2;shiftY=-bottom*H/innerHeight/2
+}
 if(build.visible){
  positionStep()
  const phone=innerWidth<=820,side=phone?0:380,bottom=phone?guide.offsetHeight:0
@@ -282,8 +319,8 @@ if(build.visible){
  shiftX=side*H/innerHeight/2;shiftY=-bottom*H/innerHeight/2
 }
 if(R.domElement.width!==Math.floor(innerWidth*R.getPixelRatio())||R.domElement.height!==Math.floor(innerHeight*R.getPixelRatio()))R.setSize(innerWidth,innerHeight);
-C.left=-H*ratio/2;C.right=-C.left;C.top=H*.53;C.bottom=-H*.47;if(build.visible){C.left+=shiftX;C.right+=shiftX;C.top=H*.5+shiftY;C.bottom=-H*.5+shiftY}C.updateProjectionMatrix()
-let y=build.visible?focusY:assembly.visible?155:isolated?(gap?224.5:124.5):403+gap/2;C.position.set(2400*Math.sin(a)*Math.cos(b),y+2400*Math.sin(b),2400*Math.cos(a)*Math.cos(b));C.lookAt(0,y,0);crates[1].position.y=394+gap;R.render(S,C)}
+C.left=-H*ratio/2;C.right=-C.left;C.top=H*.53;C.bottom=-H*.47;if(build.visible||brandPanel.hidden===false){C.left+=shiftX;C.right+=shiftX;C.top=H*.5+shiftY;C.bottom=-H*.5+shiftY}C.updateProjectionMatrix()
+let y=brandPanel.hidden===false?624+gap:build.visible?focusY:assembly.visible?155:isolated?(gap?224.5:124.5):403+gap/2;C.position.set(2400*Math.sin(a)*Math.cos(b),y+2400*Math.sin(b),2400*Math.cos(a)*Math.cos(b));C.lookAt(0,y,0);crates[1].position.y=394+gap;R.render(S,C)}
 function view(v){exploded(false);rack.visible=false;gridBtn.classList.remove("on");walls.forEach(o=>o.visible=v);full.classList.toggle('on',v);cut.classList.toggle('on',!v);draw()}
 gridBtn.onclick=()=>{exploded(false);rack.visible=true;gridBtn.classList.add('on');cut.classList.remove('on');full.classList.remove('on');b=.58;zoom=1;draw()}
 cut.onclick=()=>view(false);full.onclick=()=>view(true);lift.onclick=()=>{gap=gap?0:170;lift.classList.toggle('on',!!gap);lift.textContent=gap?'Состыковать':'Раздвинуть';draw()}
@@ -326,7 +363,7 @@ variants.forEach((name,i)=>{
  choices.append(btn)
 })
 face.onclick=()=>{a=0;b=0;zoom=1;view(true);if(innerWidth<760)patterns.open=false}
-window.addEventListener('keydown',e=>{if(!build.visible&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&/^[1-6]$/.test(e.key))choose(Number(e.key)-1)})
+window.addEventListener('keydown',e=>{if(brandPanel.hidden&&!build.visible&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&/^[1-6]$/.test(e.key))choose(Number(e.key)-1)})
 patterns.open=innerWidth>=760
 let initial=3
 try{initial=Number(localStorage.getItem('beerbox.v04.vent')??3)}catch{}
@@ -334,3 +371,5 @@ onresize=draw;view(true);choose(variants[initial]?initial:3)
 if(window.location?.hash==='#assembly')buildBtn.click()
 if(window.location?.hash==='#auto')autoStart.click()
 </script>
+
+<script src="branding/sheet.js"></script><script src="branding.js"></script>
