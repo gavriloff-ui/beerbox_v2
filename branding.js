@@ -1,13 +1,7 @@
 if(typeof Image!=='undefined') (()=>{
- const source=new Image()
- const crops=[
-  [26,60,480,382,'Циркуль'],[531,154,478,232,'Табличка'],
-  [1060,53,420,426,'Клеймо'],[47,561,388,438,'Вензель'],
-  [460,545,517,458,'Хмель'],[925,677,594,155,'Чертёж']
- ]
- const key='beerbox.engraving.v8'
- const defaults=()=>({id:-1,size:85,x:0,y:0,text:''})
- const settings=[defaults(),defaults()]
+ const key='beerbox.engraving.pozamyslu'
+ const defaults=()=>({id:-1,size:38,x:0,y:0,text:''})
+ const settings=[{...defaults(),id:2},defaults()]
  let active=0,previous
  const plane=new T.PlaneGeometry(1,1)
  function ink(canvas){
@@ -17,19 +11,21 @@ if(typeof Image!=='undefined') (()=>{
  }
  function restore(){
   try{
-   const data=JSON.parse(localStorage.getItem(key))
+   const current=localStorage.getItem(key)
+   const data=JSON.parse(current||localStorage.getItem('beerbox.engraving.v8'))
    if(!data)return
    for(const i of [0,1]){
     const s=data.settings[i]
     if(!s)continue
-    for(const [k,min,max] of [['id',-1,5],['size',20,100],['x',-100,100],['y',-100,100]]){
+    for(const [k,min,max] of [['id',-1,2],['size',20,100],['x',-100,100],['y',-100,100]]){
+     if(!current)continue
      if(Number.isInteger(s[k])&&s[k]>=min&&s[k]<=max)settings[i][k]=s[k]
     }
     if(typeof s.text==='string')settings[i].text=s.text.slice(0,48)
    }
    serialB.checked=data.serial===true
    if(Number.isInteger(data.burn))burn.value=data.burn
-   active=data.active===1?1:0
+   active=current&&data.active===1?1:0
   }catch{}
  }
  function save(){
@@ -64,7 +60,7 @@ if(typeof Image!=='undefined') (()=>{
    low+=26
   }
   if(s.id>=0){
-   const ratio=crops[s.id][2]/crops[s.id][3]
+   const ratio=1000/270
    const h=Math.min(high-low,W/ratio)*s.size/100,w=h*ratio
    const dx=(W-w)*s.x/200,dy=(high-low-h)*s.y/200
    logo={w,h,dx,dy,x:(width-w)/2+dx,y:394-(low+high+h)/2-dy}
@@ -92,15 +88,16 @@ if(typeof Image!=='undefined') (()=>{
   const parts=['<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="'+width+'mm" height="394mm" viewBox="0 0 '+width+' 394">']
   if(logo){
    const {x,y,w,h}=logo
-   const img=materials[settings[active].id].map.image.toDataURL()
-   parts.push(`<image x="${x}" y="${y}" width="${w}" height="${h}" xlink:href="${img}"/>`)
+   parts.push(`<g transform="translate(${x} ${y}) scale(${w/1000} ${h/270})">`)
+   for(const path of wordmarks[settings[active].id].paths)parts.push(`<path d="${path}"/>`)
+   parts.push('</g>')
   }
   for(const {path,left,base,k} of paths){
    if(path)parts.push(`<path transform="translate(${left} ${base}) scale(${k} ${-k})" d="${path}"/>`)
   }
   parts.push('</svg>')
   const link=document.createElement('a')
-  link.download='beerbox-'+(active?'end':'side')+'-00'+(n+1)+'.svg'
+  link.download='pozamyslu-'+(active?'end':'side')+'-00'+(n+1)+'.svg'
   link.href=URL.createObjectURL(new Blob([parts.join('\n')],{type:'image/svg+xml'}))
   link.click()
   setTimeout(()=>URL.revokeObjectURL(link.href),30000)
@@ -139,7 +136,7 @@ if(typeof Image!=='undefined') (()=>{
   exportB.disabled=empty||unsupported
   exportNote.textContent=unsupported?'Замените неподдерживаемые символы (показаны знаком ?).':
    empty?'Выберите знак, введите надпись или включите номер.':
-   (active?'324':'430')+' × 394 мм · '+(s.id<0?'Контуры без шрифтов':'Знак в PNG, текст в контурах')
+   (active?'324':'430')+' × 394 мм · '+'Векторные контуры'
   save()
   for(const [i,btn] of [...marks.children].entries()){
    btn.classList.toggle('on',i===s.id);btn.setAttribute('aria-pressed',i===s.id)
@@ -161,19 +158,15 @@ if(typeof Image!=='undefined') (()=>{
   draw()
  }
  let ready=false
- source.onload=()=>{
+ function init(){
   try{
-  crops.forEach(([x,y,w,h,name],id)=>{
+  wordmarks.forEach(({name,paths},id)=>{
    const c=document.createElement('canvas')
-   c.width=w;c.height=h
+   c.width=2000;c.height=540
    const ctx=c.getContext('2d')
-   ctx.drawImage(source,x,y,w,h,0,0,w,h)
-   const pixels=ctx.getImageData(0,0,w,h),d=pixels.data
-   for(let i=0;i<d.length;i+=4){
-    d[i+3]=Math.max(0,240-d[i])*255/240
-    d[i]=50;d[i+1]=23;d[i+2]=7
-   }
-   ctx.putImageData(pixels,0,0)
+   ctx.scale(2,2)
+   ctx.fillStyle='#321707'
+   for(const path of paths)ctx.fill(new Path2D(path))
    materials.push(ink(c))
    const btn=document.createElement('button')
    btn.append(c,'0'+(id+1));btn.title=name;btn.setAttribute('aria-label',(id+1)+' · '+name)
@@ -216,31 +209,10 @@ if(typeof Image!=='undefined') (()=>{
  serialB.onchange=update
  window.addEventListener('keydown',e=>{
   if(!ready||brandPanel.hidden||e.ctrlKey||e.altKey||e.metaKey)return
-  if(e.target!==dedication&&/^[1-6]$/.test(e.key))select(+e.key-1)
+  if(e.target!==dedication&&/^[1-3]$/.test(e.key))select(+e.key-1)
   if(e.key==='Escape')close()
  })
- function loadEmbedded(){
-  source.onerror=brandError
-  const fallback=document.createElement('script')
-  fallback.src='branding/sheet.js'
-  fallback.onerror=brandError
-  fallback.onload=()=>{
-   if(typeof brandSheet==='string')source.src=brandSheet
-   else brandError()
-  }
-  document.head.append(fallback)
- }
- brandRetry.onclick=()=>{
-  brandFailed=false
-  brandRetry.hidden=true
-  brandStatus.textContent='Загружаем эскизы…'
-  loadEmbedded()
- }
  if(location.hash==='#branding'&&!brandWait.open)brandBtn.click()
  window.brandStarted=true
- if(location.protocol==='file:')loadEmbedded()
- else{
-  source.onerror=loadEmbedded
-  source.src='branding/zamysel.png'
- }
+ init()
 })()
