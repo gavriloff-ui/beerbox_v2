@@ -1,14 +1,14 @@
 # Beerbox v2
 
-**[Открыть 3D-примерку «ЗАМЫСЕЛЪ»](https://gavriloff-ui.github.io/beerbox_v2/stack.html#branding)** · [Весь ящик](https://gavriloff-ui.github.io/beerbox_v2/stack.html) · [Автосборка](https://gavriloff-ui.github.io/beerbox_v2/stack.html#auto)
+**[Открыть 3D-примерку «ЗАМЫСЕЛЪ»](https://gavriloff-ui.github.io/beerbox_v2/stack.html?v=071#branding)** · [Весь ящик](https://gavriloff-ui.github.io/beerbox_v2/stack.html?v=071) · [Автосборка](https://gavriloff-ui.github.io/beerbox_v2/stack.html#auto)
 
 Модель открывается прямо в браузере через GitHub Pages. Для просмотра нужен WebGL.
 
-[![Ящик с логотипами 05 и 03 — открыть примерку](branding/preview.png)](https://gavriloff-ui.github.io/beerbox_v2/stack.html#branding)
+[![Ящик с логотипами 05 и 03 — открыть примерку](branding/preview.png)](https://gavriloff-ui.github.io/beerbox_v2/stack.html?v=071#branding)
 
 [Версии и файлы для скачивания](https://github.com/gavriloff-ui/beerbox_v2/releases) · [История коммитов](https://github.com/gavriloff-ui/beerbox_v2/commits/main) · [ЗАМЫСЕЛЪ — шесть эскизов логотипа](branding/README.md)
 
-## Брендирование · v0.7.0
+## Брендирование · v0.7.1
 
 Для работы офлайн распакуйте проект целиком и откройте [stack.html](stack.html). Нажмите «Брендирование» или добавьте `#branding` к адресу страницы. Для просмотра нужны three.min.js, assembly.js, branding.js и branding/sheet.js с сохранением структуры папок.
 

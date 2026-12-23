@@ -68,8 +68,9 @@ if(typeof Image!=='undefined') (()=>{
   ;[a,b,zoom]=previous
   draw()
  }
- brandBtn.disabled=true
+ let ready=false
  source.onload=()=>{
+  try{
   crops.forEach(([x,y,w,h,name],id)=>{
    const c=document.createElement('canvas')
    c.width=w;c.height=h
@@ -92,10 +93,16 @@ if(typeof Image!=='undefined') (()=>{
    place(f,f.serial,0,178,58,12)
    f.logo.visible=f.serial.visible=false
   }
-  brandBtn.disabled=false
-  if(location.hash==='#branding')brandBtn.click()
+  ready=true
+  brandBtn.onclick=openPanel
+  if(brandWait.open){
+   brandWait.close()
+   openPanel()
+  }
+  }catch(error){console.error(error);brandError()}
+
  }
- brandBtn.onclick=()=>{
+ function openPanel(){
   previous=[a,b,zoom]
   view(true);brandPanel.hidden=false;document.body.classList.add('branding')
   if(firstVisit){settings[active].id=0;firstVisit=false}
@@ -110,9 +117,32 @@ if(typeof Image!=='undefined') (()=>{
  clearB.onclick=()=>{settings.forEach(s=>s.id=-1);serialB.checked=false;update()}
  serialB.onchange=update
  window.addEventListener('keydown',e=>{
-  if(brandPanel.hidden||e.ctrlKey||e.altKey||e.metaKey)return
+  if(!ready||brandPanel.hidden||e.ctrlKey||e.altKey||e.metaKey)return
   if(/^[1-6]$/.test(e.key))select(+e.key-1)
   if(e.key==='Escape')close()
  })
- source.src=brandSheet
+ function loadEmbedded(){
+  source.onerror=brandError
+  const fallback=document.createElement('script')
+  fallback.src='branding/sheet.js'
+  fallback.onerror=brandError
+  fallback.onload=()=>{
+   if(typeof brandSheet==='string')source.src=brandSheet
+   else brandError()
+  }
+  document.head.append(fallback)
+ }
+ brandRetry.onclick=()=>{
+  brandFailed=false
+  brandRetry.hidden=true
+  brandStatus.textContent='Загружаем эскизы…'
+  loadEmbedded()
+ }
+ if(location.hash==='#branding'&&!brandWait.open)brandBtn.click()
+ window.brandStarted=true
+ if(location.protocol==='file:')loadEmbedded()
+ else{
+  source.onerror=loadEmbedded
+  source.src='branding/zamysel.png'
+ }
 })()

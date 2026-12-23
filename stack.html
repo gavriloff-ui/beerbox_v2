@@ -67,9 +67,12 @@ body.branding :is(#patterns,footer,aside),body.guided #brandPanel{display:none}
  #brandPanel label{margin:4px 0}
  body.branding aside{display:none}
 }
+#brandWait{border:0;border-radius:16px;background:#fffcf6;color:#194e40;padding:20px;max-width:min(310px,80vw)}
+#brandWait::backdrop{background:#18352c55}
+#brandWait p{font-size:15px;margin:0 0 14px}
 </style>
 <section hidden id="brandPanel" aria-label="Брендирование">
-<header><small>ЗАМЫСЕЛЪ · 0.7.0</small><button id="brandClose">Готово ×</button></header>
+<header><small>ЗАМЫСЕЛЪ · 0.7.1</small><button id="brandClose">Готово ×</button></header>
 <nav><button id="longBtn">Длинные стенки</button><button id="endBtn">Торцы</button></nav>
 <div id="marks"></div>
 <nav><button id="blank">Без знака</button><button id="straight">Прямой вид</button></nav>
@@ -93,6 +96,26 @@ body.branding :is(#patterns,footer,aside),body.guided #brandPanel{display:none}
 <nav><button id="prevStage">← Назад</button><button id="homeCam">Ракурс</button><button id="nextStage" class="on">Далее →</button></nav>
 </section>
 <footer><button id="brandBtn">Брендирование</button><button id="autoStart">▶ Автосборка</button><button id="buildBtn">Сборка по шагам</button><button id="explode">Взрыв-схема</button><button id=cut class=on>В разрезе</button><button id=full>Целиком</button><button id=gridBtn>Решётка</button><button id=lift>Раздвинуть</button><button id=reset>Сброс</button><p>Потяните для вращения · Колесо для масштаба</p></footer>
+<dialog id="brandWait" aria-labelledby="brandStatus">
+<p role="status" id="brandStatus">Загружаем эскизы…</p>
+<button id="brandRetry" class="on">Повторить</button>
+<button onclick="this.closest('dialog').close()">Закрыть</button>
+</dialog>
+<script>
+let brandFailed=false
+function brandError(){
+ brandFailed=true
+ brandStatus.textContent='Не удалось загрузить эскизы. Проверьте подключение или файлы проекта.'
+ brandRetry.hidden=false
+}
+if(typeof Image!=='undefined'){
+ brandBtn.onclick=()=>{
+  brandRetry.hidden=!brandFailed
+  brandWait.showModal()
+ }
+ brandRetry.onclick=()=>location.reload()
+}
+</script>
 <script src="three.min.js"></script><script>
 const T=THREE,S=new T.Scene(),C=new T.OrthographicCamera(-1,1,1,-1,1,6000),R=new T.WebGLRenderer({antialias:true,alpha:true})
 document.body.append(R.domElement);R.setPixelRatio(Math.min(devicePixelRatio,2))
@@ -285,7 +308,7 @@ for(const [key,title] of Object.entries(names)){
 }
 function exploded(on){
  assembly.visible=on;parts.hidden=!on;explode.classList.toggle('on',on);lift.hidden=on
- document.querySelector('aside').innerHTML=on?'<small>V0.7.0 · ФАНЕРА 6 ММ</small><h1>Сборка ящика</h1>Выберите группу деталей':'<small>V0.7.0 · ФАНЕРА 6 ММ</small><h1>24 бутылки по 1 л</h1>442 × 324 × 806 мм в сборе'
+ document.querySelector('aside').innerHTML=on?'<small>V0.7.1 · ФАНЕРА 6 ММ</small><h1>Сборка ящика</h1>Выберите группу деталей':'<small>V0.7.1 · ФАНЕРА 6 ММ</small><h1>24 бутылки по 1 л</h1>442 × 324 × 806 мм в сборе'
 }
 explode.onclick=()=>{
  if(assembly.visible){reset.click();return}
@@ -372,4 +395,12 @@ if(window.location?.hash==='#assembly')buildBtn.click()
 if(window.location?.hash==='#auto')autoStart.click()
 </script>
 
-<script src="branding/sheet.js"></script><script src="branding.js"></script>
+<script>
+if(typeof Image!=='undefined'){
+ const script=document.createElement('script')
+ script.src='branding.js?v=071'
+ script.onerror=brandError
+ script.onload=()=>{if(!window.brandStarted)brandError()}
+ document.head.append(script)
+}
+</script>
