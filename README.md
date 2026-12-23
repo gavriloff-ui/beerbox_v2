@@ -1,6 +1,6 @@
 # Beerbox v2
 
-[Версии и файлы для скачивания](https://github.com/gavriloff-ui/beerbox_v2/releases) · [История коммитов](https://github.com/gavriloff-ui/beerbox_v2/commits/main)
+[Версии и файлы для скачивания](https://github.com/gavriloff-ui/beerbox_v2/releases) · [История коммитов](https://github.com/gavriloff-ui/beerbox_v2/commits/main) · [ЗАМЫСЕЛЪ — шесть эскизов логотипа](branding/README.md)
 
 ## Автосборка · v0.6.1
 
