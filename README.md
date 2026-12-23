@@ -1,10 +1,10 @@
 # Beerbox v2
 
-**[Открыть 3D-примерку «ЗАМЫСЕЛЪ»](https://raw.githack.com/gavriloff-ui/beerbox_v2/main/stack.html#branding)** · [Весь ящик](https://raw.githack.com/gavriloff-ui/beerbox_v2/main/stack.html) · [Автосборка](https://raw.githack.com/gavriloff-ui/beerbox_v2/main/stack.html#auto)
+**[Открыть 3D-примерку «ЗАМЫСЕЛЪ»](https://gavriloff-ui.github.io/beerbox_v2/stack.html#branding)** · [Весь ящик](https://gavriloff-ui.github.io/beerbox_v2/stack.html) · [Автосборка](https://gavriloff-ui.github.io/beerbox_v2/stack.html#auto)
 
-Для просмотра без скачивания используется RawGitHack. При первом открытии нажмите **Open the page**. Для вращения модели нужен WebGL.
+Модель открывается прямо в браузере через GitHub Pages. Для просмотра нужен WebGL.
 
-[![Ящик с логотипами 05 и 03 — открыть примерку](branding/preview.png)](https://raw.githack.com/gavriloff-ui/beerbox_v2/main/stack.html#branding)
+[![Ящик с логотипами 05 и 03 — открыть примерку](branding/preview.png)](https://gavriloff-ui.github.io/beerbox_v2/stack.html#branding)
 
 [Версии и файлы для скачивания](https://github.com/gavriloff-ui/beerbox_v2/releases) · [История коммитов](https://github.com/gavriloff-ui/beerbox_v2/commits/main) · [ЗАМЫСЕЛЪ — шесть эскизов логотипа](branding/README.md)
 
