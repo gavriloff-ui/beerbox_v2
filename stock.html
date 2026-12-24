@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="ru"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Склад · По замыслу</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0 auto;padding:20px 16px 70px;max-width:840px;background:#f6f4ec;color:#193e35;font:16px/1.4 system-ui}
+header,nav,.line,article{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+header{font:600 12px monospace;letter-spacing:1px;border-bottom:1px solid #d5d9cd;padding-bottom:14px}
+a{color:inherit}h1{font-size:clamp(30px,6vw,46px);letter-spacing:-.05em;margin:18px 0}
+h2{font-size:19px;margin:20px 0 8px}p,small{font-size:14px;color:#51665e}
+input,select,button{font:inherit;color:inherit;background:white;border:1px solid #c9d2c8;border-radius:10px;padding:10px 12px;min-height:44px;min-width:0}
+button,select{cursor:pointer}button{font-weight:600;font-size:14px}
+button:active{transform:translateY(1px)}button:disabled{opacity:.55}
+.primary,#stats{background:#154c40;color:white;border:0}
+#stats{border-radius:16px;padding:20px;background-image:repeating-linear-gradient(90deg,#ffffff22 0 1px,transparent 1px 14px);background-size:100% 7px;background-repeat:no-repeat}
+#stats b{font-size:24px}progress{width:100%;height:9px;display:block;margin:10px 0;accent-color:#e4b574;border:0}
+progress::-webkit-progress-bar{background:#ffffff33;border-radius:9px}
+progress::-webkit-progress-value{background:#efbd76;border-radius:9px}
+#stats small{color:#dcf2e7}#notice{font-size:14px;margin:10px 0}
+nav{justify-content:flex-start}#filters{position:sticky;top:0;padding:10px 0;background:#f6f4ec;z-index:1}
+#filters>*{flex:1}#search{flex:2}
+article,#empty{padding:15px;background:#fffefa;border:1px solid #e1e3d9;border-radius:14px;margin:8px 0}
+article div{flex:1;min-width:200px;overflow-wrap:anywhere}article strong,article small{display:block}
+article small{margin-top:5px}article button{flex:0 1 auto}
+.done{border-left:4px solid #39816b}.zero{border-left:4px solid #c68e4c}
+dialog{width:min(94%,440px);padding:22px;border:none;border-radius:18px;color:inherit;background:#fcfaf5}
+dialog::backdrop{background:#0b241dcc}dialog h2{margin-top:0}
+label{display:block;margin-bottom:12px;font-size:14px}
+label>*{display:block;width:100%;font-size:16px;margin-top:4px}
+form .line label{flex:1}
+#remove{color:#953f22}#notice.error{color:#9e3519;font-weight:bold}
+@media(max-width:600px){#search{flex-basis:100%}article div{flex-basis:100%}article button{flex:1}#filters select{padding:8px;font-size:14px}}
+[hidden]{display:none!important}
+</style>
+<header><span>⌖ ПО ЗАМЫСЛУ　/　0.9.0</span><a href="stack.html">3D-ящик ↗</a></header>
+<div class="line"><h1>Склад</h1><button class="primary" id="add">＋ Добавить</button></div>
+<section id="stats">
+<div class="line"><span>Проверено</span><b id="count"></b></div>
+<progress id="bar" aria-label="Ход инвентаризации"></progress>
+<small id="summary"></small>
+</section>
+<div id="notice" role="status"></div>
+<nav><button id="load">Импорт JSON</button><button id="backup">Скачать копию</button>
+<input hidden id="file" type="file" accept=".json,application/json"></nav>
+<p>Данные хранятся в этом браузере. Перед очисткой или сменой устройства скачайте копию.</p>
+<nav id="filters"><input type="search" id="search" placeholder="Название или артикул" aria-label="Поиск">
+<select id="category" aria-label="Категория"><option value="">Все категории</option></select>
+<select id="statusFilter" aria-label="Статус проверки"><option value="">Все статусы</option><option>Не проверено</option><option>В наличии</option><option>Закончилось</option></select></nav>
+<main id="list"></main>
+<section id="empty"><h2>Начните инвентаризацию</h2><p>Нажмите «Импорт JSON» и выберите файл списка или добавьте первый ингредиент вручную.</p>
+<p>Укажите фактический остаток, чтобы отметить позицию проверенной. Пустое поле оставляет её без проверки. Нулевой остаток означает «Закончилось».</p></section>
+<dialog id="editor"><form id="form">
+<h2 id="heading"></h2>
+<label>Название и фасовка<input required maxlength="250" id="product"></label>
+<label>Категория<select id="group"></select></label>
+<div class="line"><label>Остаток<input inputmode="decimal" id="amount" placeholder="Не проверено" maxlength="16"></label>
+<label>Единица<select id="unit"></select></label></div>
+<p>Упаковка — одна пачка или пакетик. При смене единицы укажите количество заново.</p>
+<nav><button class="primary" type="submit">Сохранить</button><button type="button" id="cancel">Отмена</button><button type="button" id="remove">Удалить</button></nav>
+</form></dialog>
+<script>
+'use strict'
+const $=id=>document.getElementById(id)
+const key='pozamyslu.stock.v1'
+const groups=['Солод','Хмель','Пивные дрожжи','Прочее'],units=['кг','г','уп.']
+for(const name of groups)for(const id of ['category','group'])$(id).add(new Option(name,name))
+for(const name of units)$('unit').add(new Option(name,name))
+let items=[],editing=null,locked=false
+function parse(text){
+ const data=JSON.parse(text)
+ if(data.version!==1||!Array.isArray(data.items)||data.items.length>5000)throw Error()
+ return data.items.map(({name,sku,cat,qty,unit})=>{
+  if(typeof name!=='string'||!name.trim()||name.length>250||!groups.includes(cat)||!units.includes(unit)||
+    typeof sku!=='string'||!/^\d{0,16}$/.test(sku)||
+    !(qty===null||Number.isFinite(qty)&&qty>=0&&qty<=1e9))throw Error()
+  return {name,sku,cat,qty,unit}
+ })
+}
+function note(text,error=false){
+ $('notice').textContent=text
+ $('notice').classList.toggle('error',error)
+}
+try{
+ const saved=localStorage.getItem(key)
+ if(saved)items=parse(saved)
+ note('Автосохранение включено')
+}catch{
+ locked=true
+ note('Локальные данные недоступны. Скачайте копию до выхода.',true)
+}
+const serialize=()=>JSON.stringify({version:1,items},null,2)
+function save(){
+ try{
+  if(locked)throw Error()
+  localStorage.setItem(key,serialize())
+  note('Сохранено в этом браузере')
+ }catch{note('Не удалось сохранить. Скачайте копию до выхода.',true)}
+ render()
+}
+function el(tag,text){
+ const node=document.createElement(tag)
+ node.textContent=text
+ return node
+}
+function edit(item){
+ editing=item
+ $('heading').textContent=item?'Проверить остаток':'Новый ингредиент'
+ $('product').value=item?.name||''
+ $('group').value=item?.cat||$('category').value||groups[0]
+ $('unit').value=item?.unit||($('group').value==='Солод'?'кг':'г')
+ $('amount').value=item?.qty??''
+ $('amount').setCustomValidity('')
+ $('remove').hidden=!item
+ $('editor').showModal()
+ const field=item?$('amount'):$('product')
+ field.focus();field.select()
+}
+$('unit').onchange=()=>{$('amount').value='';$('amount').focus()}
+$('amount').oninput=()=>$('amount').setCustomValidity('')
+$('cancel').onclick=()=>$('editor').close()
+$('add').onclick=()=>edit(null)
+$('remove').onclick=()=>{
+ if(confirm('Удалить эту позицию из склада?')){
+  items=items.filter(i=>i!==editing)
+  $('editor').close();save()
+ }
+}
+function resetFilters(){
+ for(const id of ['category','search','statusFilter'])$(id).value=''
+}
+$('form').onsubmit=e=>{
+ e.preventDefault()
+ const name=$('product').value.trim(),v=$('amount').value.trim().replace(',','.')
+ if(!name)return $('product').focus()
+ if(v&&(!/^\d+(\.\d+)?$/.test(v)||Number(v)>1e9)){
+  $('amount').setCustomValidity('Введите число от 0 до 1 000 000 000')
+  return $('amount').reportValidity()
+ }
+ const entry={name,cat:$('group').value,sku:editing?.sku||'',qty:v?Number(v):null,unit:$('unit').value}
+ if(editing)Object.assign(editing,entry)
+ else{items.unshift(entry);resetFilters()}
+ $('editor').close();save()
+}
+function render(){
+ const total=items.length,zero=items.filter(i=>i.qty===0).length,left=items.filter(i=>i.qty===null).length
+ $('count').textContent=(total-left)+' из '+total
+ $('bar').max=total||1;$('bar').value=total-left
+ $('summary').textContent='Осталось '+left+'　·　В наличии '+(total-left-zero)+'　·　Нет '+zero
+ $('filters').hidden=!total;$('empty').hidden=total>0
+ const list=$('list')
+ list.replaceChildren()
+ const q=$('search').value.toLowerCase().trim()
+ for(const group of groups){
+  if($('category').value&&group!==$('category').value)continue
+  const rows=items.filter(i=>i.cat===group&&(i.name+' '+i.sku).toLowerCase().includes(q)&&
+   (!$('statusFilter').selectedIndex||$('statusFilter').selectedIndex===(i.qty===null?1:i.qty===0?3:2)))
+  if(!rows.length)continue
+  list.append(el('h2',group+' · '+rows.length))
+  for(const item of rows){
+   const row=el('article',''),info=el('div','')
+   row.className=item.qty===null?'':item.qty===0?'zero':'done'
+   const detail=el('small',item.qty===null?'Не проверено':item.qty===0?'Закончилось':'✓ В наличии')
+   if(item.sku){
+    const link=el('a','Ozon № '+item.sku)
+    link.href='https://www.ozon.ru/product/'+item.sku+'/'
+    link.target='_blank';link.rel='noopener noreferrer'
+    detail.append(' · ',link)
+   }
+   info.append(el('strong',item.name),detail)
+   const change=el('button',item.qty===null?'Ввести остаток':String(item.qty).replace('.',',')+' '+item.unit+' ✎')
+   change.onclick=()=>edit(item)
+   row.append(info,change)
+   if(item.qty!==0){
+    const out=el('button','Закончилось')
+    out.onclick=()=>{item.qty=0;save()}
+    row.append(out)
+   }
+   list.append(row)
+  }
+ }
+ if(total&&!list.children.length)list.append(el('p','Нет позиций по выбранным условиям.'))
+}
+for(const id of ['search','category','statusFilter'])$(id).oninput=render
+$('backup').onclick=()=>{
+ const link=el('a','')
+ link.href=URL.createObjectURL(new Blob([serialize()],{type:'application/json'}))
+ link.download='sklad-'+new Date().toISOString().slice(0,10)+'.json'
+ link.click();setTimeout(()=>URL.revokeObjectURL(link.href),30000)
+}
+$('load').onclick=()=>$('file').click()
+$('file').onchange=async e=>{
+ const file=e.target.files[0]
+ e.target.value=''
+ if(!file)return
+ try{
+  if(file.size>5000000)throw Error()
+  const incoming=parse(await file.text())
+  if(items.length&&!confirm('Заменить текущий список ('+items.length+') данными из файла ('+incoming.length+')? Несохранённые в резервной копии остатки будут потеряны.'))return
+  items=incoming;resetFilters();save()
+ }catch{note('Файл не распознан. Выберите JSON склада. Текущий список сохранён без изменений.',true)}
+}
+render()
+</script></html>
