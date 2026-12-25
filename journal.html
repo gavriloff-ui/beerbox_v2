@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Журнал варок · По замыслу</title>
+<style>
+*{box-sizing:border-box}
+body{max-width:900px;margin:auto;padding:20px 16px 70px;background:#f6f4ec;color:#193e35;font:16px/1.45 system-ui}
+header,nav,.row{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+header{border-bottom:1px solid #d5d9cd;padding-bottom:16px;font:600 13px monospace;letter-spacing:1px}
+a{color:inherit}h1{font-size:clamp(29px,5vw,46px);letter-spacing:-.05em;margin:20px 0}
+h2{font-size:21px;margin:0 0 12px}p,small{font-size:14px;color:#51665e}
+input,select,button,textarea{font:inherit;background:white;color:inherit;border:1px solid #c9d2c8;border-radius:10px;padding:10px;min-width:0;min-height:44px}
+button,select{cursor:pointer}button{font-weight:600;font-size:14px;padding:10px 15px}
+.primary{color:white;background:#154c40;border-color:#154c40}
+#stats{display:flex;justify-content:space-around;gap:10px;color:#fff;background:#154c40;border-radius:16px;padding:20px 8px;text-align:center;font-size:13px}
+#stats b{display:block;color:#ffde9e;font-size:25px}
+section,article{margin:12px 0;padding:18px;border:1px solid #d9dfd6;border-radius:16px;background:#fffefa;overflow-wrap:anywhere}
+article{cursor:pointer}article:hover{border-color:#154c40}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+label{font-size:14px;font-weight:600}
+label>*{display:block;width:100%;margin-top:5px;font-weight:400}
+.wide{grid-column:1/-1}
+textarea{resize:vertical;min-height:80px}
+#strength{display:block;padding:10px;background:#edf2e8;border-radius:8px;font-weight:bold}
+#actions{position:sticky;bottom:0;padding:10px 0;background:#f6f4ec}
+#remove{color:#953f22}#search{flex:1}
+#empty{text-align:center;padding:32px 16px}
+#empty svg{color:#ab6731;width:90px}
+#message{color:#934421;font-weight:600}
+#samples .row{padding:10px 0;border-bottom:1px solid #ddd}
+#samples label{flex:1;min-width:85px}
+#samples label:first-child{min-width:146px}
+#samples button{align-self:end}
+@media(max-width:540px){section,article{padding:13px}#search{flex-basis:100%}#filter{width:100%}#samples label:first-child{flex-basis:100%}input[type=date]{padding:8px 3px}#actions{gap:4px}button{padding:10px}}
+</style>
+<header><span>⌖ ПО ЗАМЫСЛУ</span><nav><a href="stock.html">Склад</a><a href="stack.html">3D-ящик</a></nav></header>
+<div id="home">
+<div class="row"><h1>Журнал варок</h1><button class="primary" id="create">＋ Новая варка</button></div>
+<div id="stats"><div><b id="total"></b>Всего варок</div><div><b id="ongoing"></b>В работе</div><div><b id="volume"></b>Разлито, л</div></div>
+<p>Записи хранятся в этом браузере. Для переноса на другое устройство скачайте копию журнала. У склада отдельная копия.</p>
+<nav><button id="backup">Скачать копию</button><button id="load">Импорт JSON</button><input id="file" type="file" accept=".json,application/json" hidden></nav>
+<p id="message" role="status"></p>
+<div class="row"><input id="search" type="search" placeholder="Название, номер или стиль" aria-label="Поиск"><select id="filter" aria-label="Этап"><option value="">Все этапы</option></select></div>
+<main id="list"></main>
+<section id="empty">
+<svg viewBox="0 0 100 80" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 28h56v35q0 8-8 8H30q-8 0-8-8zM15 28h70M22 33H10v12h12m56-12h12v12H78M32 36v26m0-20h8m-8 9h5m-5 9h8M23 27l15-7h24l15 7M43 20v-6h14v6M62 7q-6 4 0 8M35 3q-6 4 0 9"/><circle cx="59" cy="48" r="9"/><path d="M59 48l5-4"/></svg>
+<h2>Первая варка</h2><p>Начните с чистой карточки или возьмите за основу план «Колоса». Фактические замеры заполните по ходу варки.</p>
+<button id="template">«Колос» · план на 24 л</button></section>
+</div>
+<form id="editor" hidden>
+<h1 id="title"></h1>
+<section class="grid">
+<label class="wide">Название сорта<input name="name" required maxlength="100" placeholder="Название"></label>
+<label>Дата варки<input type="date" name="date" required></label>
+<label>Этап<select name="phase"></select></label>
+<label>Стиль<input name="style" maxlength="80"></label>
+<label>Версия рецепта<input name="revision" maxlength="40"></label>
+<label>План, л<input type="number" step="any" min="0" name="plan"></label>
+<label>В ферментере, л<input type="number" step="any" min="0" name="wort"></label>
+<label class="wide">Состав и ход варки<textarea name="recipe" placeholder="Засыпь, паузы, хмель, дрожжи"></textarea></label>
+</section>
+<section>
+<h2>Брожение</h2>
+<div class="grid">
+<label>Начальная SG<input name="og" inputmode="decimal" placeholder="1,040"></label>
+<label>Конечная SG<input name="fg" inputmode="decimal" placeholder="1,008"></label>
+<output class="wide" id="strength"></output></div>
+<p>Плотность по ареометру. Оценка крепости до карбонизации по формуле (OG − FG) × 131,25.</p>
+<div id="samples"></div><button type="button" id="measure">＋ Замер по дням</button>
+</section>
+<section class="grid">
+<h2 class="wide">Розлив и дегустация</h2>
+<label>Дата розлива<input type="date" name="bottled"></label>
+<label>Разлито, л<input type="number" min="0" step="any" name="litres"></label>
+<label class="wide">Наблюдения и выводы<textarea name="notes" placeholder="Вкус, аромат, что изменить в следующей варке"></textarea></label>
+</section>
+<section><h2>Расход со склада</h2>
+<div id="used"></div>
+<p id="hint"></p>
+<div class="grid" id="usage">
+<label class="wide">Ингредиент<select id="ingredient"></select></label>
+<label>Количество<input id="quantity" inputmode="decimal"></label>
+<button type="button" id="deduct">Списать</button></div>
+<p>Списание сразу меняет остаток. Закрытие или удаление записи его не отменяет.</p>
+</section>
+<div id="actions" class="row"><button type="submit" class="primary">Сохранить</button><button id="cancel" type="button">Закрыть</button><button id="remove" type="button">Удалить</button></div>
+</form>
+<script src="journal.js"></script></html>

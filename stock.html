@@ -34,7 +34,7 @@ form .line label{flex:1}
 @media(max-width:600px){#search{flex-basis:100%}article div{flex-basis:100%}article button{flex:1}#filters select{padding:8px;font-size:14px}}
 [hidden]{display:none!important}
 </style>
-<header><span>⌖ ПО ЗАМЫСЛУ　/　0.9.0</span><a href="stack.html">3D-ящик ↗</a></header>
+<header><span>⌖ ПО ЗАМЫСЛУ　/　0.10.0</span><a href="journal.html">Журнал варок</a><a href="stack.html">3D-ящик ↗</a></header>
 <div class="line"><h1>Склад</h1><button class="primary" id="add">＋ Добавить</button></div>
 <section id="stats">
 <div class="line"><span>Проверено</span><b id="count"></b></div>
@@ -90,6 +90,8 @@ try{
  locked=true
  note('Локальные данные недоступны. Скачайте копию до выхода.',true)
 }
+window.addEventListener("storage",e=>{if(e.key===key){locked=true;note("Склад изменён в другой вкладке. Обновите страницу.",true)}})
+window.addEventListener("pageshow",e=>{if(e.persisted)location.reload()})
 const serialize=()=>JSON.stringify({version:1,items},null,2)
 function save(){
  try{
